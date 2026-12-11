@@ -8,38 +8,37 @@ Nasconde le etichette delle relazioni tra tabelle in Enterprise Architect e lasc
 
 Enterprise Architect su **Windows**, edizione **Corporate, Unified o Ultimate**. Lo script usa il motore **JScript** e non richiede installazioni aggiuntive.
 
+## Comandi
+
+Lo stesso file offre quattro comandi. Cosa viene pulito dipende da dove fai clic destro:
+
+| Clic destro su | Comando | Cosa pulisce |
+| --- | --- | --- |
+| sfondo del diagramma | **Pulisci diagramma** | tutte le relazioni visibili del diagramma |
+| una relazione | **Pulisci relazione** | solo quella relazione |
+| una delle tabelle selezionate | **Pulisci relazioni tabelle** | le relazioni collegate ad almeno una delle tabelle selezionate |
+| un pacchetto nel Project Browser | **Pulisci pacchetto** | tutti i diagrammi del pacchetto e dei sotto-pacchetti |
+
+Il menu è sempre **Specialize → Scripts → nome del comando**. Conserva le cardinalità, le posizioni delle linee e i colori, e non apre finestre da confermare. Il riepilogo, con l'ambito usato, è in **Script Output**.
+
+EA permette di selezionare una sola relazione alla volta: per pulirne diverse, seleziona le tabelle che collegano (Ctrl+clic o trascinando un riquadro) e fai clic destro su una di esse.
+
 ## Installazione
 
 1. Apri **Specialize → Tools → Script Library**.
-2. Crea un gruppo di tipo **Diagram Group** e chiamalo `Tabelle`.
-3. Nel gruppo crea un **JScript** chiamato **Pulisci diagramma**.
-4. Apri il file scaricato in un editor di testo, copia tutto il contenuto nello script al posto del codice predefinito e salva.
+2. Crea i gruppi che ti servono, con questo tipo e questo script **JScript**:
 
-## Uso
+   | Gruppo | Tipo (Group Type) | Script |
+   | --- | --- | --- |
+   | `Tabelle` | **Diagram** | Pulisci diagramma |
+   | `Relazioni` | **Link** | Pulisci relazione |
+   | `Tabelle selezionate` | **Element** | Pulisci relazioni tabelle |
+   | `Pacchetti` | **Package** | Pulisci pacchetto |
 
-Apri il diagramma e scegli:
+3. In ogni script incolla **tutto il contenuto del file scaricato**, al posto del codice predefinito, e salva. È lo stesso file per tutti e quattro.
 
-**Clic destro sullo sfondo → Specialize → Scripts → Pulisci diagramma**
-
-Il comando lavora sulle relazioni visibili del diagramma aperto. Conserva le cardinalità, le posizioni delle linee e i colori. Non apre finestre da confermare.
-
-Dopo aver aggiunto relazioni, eseguilo di nuovo. Il riepilogo e gli eventuali errori sono in **Script Output**.
-
-## Pulire solo una parte del diagramma
-
-Se nel diagramma c'è una selezione, lo script pulisce solo quella:
-
-- **una relazione selezionata**: solo quella relazione;
-- **una o più tabelle selezionate**: tutte le relazioni collegate ad almeno una di quelle tabelle;
-- **nessuna selezione**: tutto il diagramma, come prima.
-
-Il clic destro sullo sfondo annulla la selezione, quindi per pulire la selezione avvia lo script in uno di questi modi:
-
-- dalla Script Library: **clic destro su Pulisci diagramma → Run Script**, lasciando il diagramma aperto con la selezione;
-- dal menu della relazione: crea anche un gruppo di tipo **Link Group** con lo stesso script, poi **clic destro sulla relazione → Specialize → Scripts → Pulisci diagramma**.
-
-EA permette di selezionare una sola relazione alla volta; per più relazioni seleziona le tabelle. L'ambito usato compare in **Script Output**.
+Basta il primo gruppo per l'uso di sempre; gli altri sono facoltativi. Per aggiornare, incolla la nuova versione in ogni script: la versione installata compare in ogni riga di **Script Output**.
 
 [Aiuto](docs/usage.it.md) · [Licenza MIT](LICENSE)
 
-I test automatici usano un ambiente EA simulato. La pulizia dell'intero diagramma è stata usata in Enterprise Architect; la pulizia della selezione va ancora verificata dal vivo.
+I test automatici usano un ambiente EA simulato. La pulizia dell'intero diagramma è stata usata in Enterprise Architect; i comandi per relazione, tabelle e pacchetto vanno ancora verificati dal vivo.

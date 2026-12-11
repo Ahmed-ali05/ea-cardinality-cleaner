@@ -14,11 +14,21 @@ The parser handles both `LLB=` and `$LLB=` and preserves other geometry fields. 
 
 ## Scope
 
-The selection is read from the current diagram before saving. `Diagram.SelectedConnector` (EA exposes at most one) limits cleaning to that link. Otherwise `Diagram.SelectedObjects` limits it to links whose model connector (`Repository.GetConnectorByID`, read only) has `ClientID` or `SupplierID` among the selected elements. With no selection, or if it cannot be read, the whole diagram is cleaned. A scoped run never lifts `SuppConnectorLabels`, because that would reveal labels outside the selection; it stops with a message instead.
+The same file is pasted into Diagram, Link, Element and Package script groups. `Repository.GetContextItemType()` and `GetContextObject()` pick the scope from the right-clicked item:
+
+| Context | Scope |
+| --- | --- |
+| `otConnector` (7) | that connector only |
+| `otElement` (4) | links whose model connector (`Repository.GetConnectorByID`, read only) has `ClientID` or `SupplierID` among `Diagram.SelectedObjects` plus the context element |
+| `otPackage` (5) | every diagram of the package, recursively, each as a whole diagram |
+| `otDiagram` (8) | that diagram, even when closed (Project Browser) |
+| other or unreadable | the open diagram |
+
+`Diagram.SelectedConnector` is not used: EA exposes at most one selected connector, and the Link group context already names it. A partial scope never lifts `SuppConnectorLabels`, because that would reveal labels outside it; it reports and skips instead. Only the open diagram is saved before and reloaded after cleaning.
 
 ## Execution
 
-Save the open diagram and read it again before changing label visibility. Iterate visible instances independently, skip unchanged links, and catch per-link read/update errors so later links are still processed. Model connectors are only read for scope; no connector objects or cardinality values are changed.
+Save the diagram if it is the open one, and read it again before changing label visibility. Iterate visible instances independently, skip unchanged links, and catch per-link read/update errors so later links are still processed. Model connectors are only read for scope; no connector objects or cardinality values are changed.
 
 Reload the diagram once after attempted changes, including failed writes that may leave modified COM objects in memory. A no-op run does not issue `Update()` or reload. Do not change global UI settings.
 
@@ -33,9 +43,9 @@ npm run check
 npm test
 ```
 
-Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover selection scope and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
+Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover the four scopes, package recursion and partial failures, and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
 
-For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Whole-diagram cleaning has been used in EA; selection scope still needs live validation.
+For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Whole-diagram cleaning has been used in EA; the relationship, table and package commands still need live validation.
 
 ## References
 

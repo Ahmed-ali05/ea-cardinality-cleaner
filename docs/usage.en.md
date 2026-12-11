@@ -8,30 +8,36 @@ Hide table relationship labels in Enterprise Architect while keeping cardinaliti
 
 Enterprise Architect on **Windows**, **Corporate, Unified, or Ultimate** edition. The script uses **JScript** and needs no additional installation.
 
+## Commands
+
+One file provides four commands. What gets cleaned depends on where you right-click:
+
+| Right-click on | Command | Cleans |
+| --- | --- | --- |
+| diagram background | **Pulisci diagramma** | every visible relationship in the diagram |
+| a relationship | **Pulisci relazione** | only that relationship |
+| one of the selected tables | **Pulisci relazioni tabelle** | relationships attached to at least one selected table |
+| a package in the Project Browser | **Pulisci pacchetto** | every diagram in the package and its sub-packages |
+
+The menu is always **Specialize → Scripts → command name**. Cardinalities, line positions and colors are kept, with no confirmation dialogs. **Script Output** shows the summary and the scope, in Italian.
+
+EA lets you select only one relationship at a time: to clean several, select the tables they connect (Ctrl+click or drag a box) and right-click one of them.
+
 ## Install
 
 1. Open **Specialize → Tools → Script Library**.
-2. Create a **Diagram Group** named `Tables`.
-3. Create a **JScript** named **Pulisci diagramma** (Clean diagram) in that group.
-4. Open the downloaded file in a text editor, replace the entire script template with its contents, and save.
+2. Create the groups you need, each with this type and **JScript** script:
 
-## Use
+   | Group | Group Type | Script |
+   | --- | --- | --- |
+   | `Tables` | **Diagram** | Pulisci diagramma |
+   | `Relationships` | **Link** | Pulisci relazione |
+   | `Selected tables` | **Element** | Pulisci relazioni tabelle |
+   | `Packages` | **Package** | Pulisci pacchetto |
 
-Open a diagram and choose:
+3. Paste **the whole downloaded file** into each script, replacing the template, and save. It is the same file for all four.
 
-**Right-click background → Specialize → Scripts → Pulisci diagramma**
-
-The command cleans visible relationships in the open diagram. It preserves cardinalities, line positions, and colors. It runs without confirmation dialogs. Run it again after adding relationships. Results and errors appear in **Script Output**, in Italian.
-
-## Clean only part of a diagram
-
-When something is selected, only the selection is cleaned:
-
-- **one selected relationship**: only that relationship;
-- **one or more selected tables**: every relationship attached to at least one of them;
-- **no selection**: the whole diagram, as before.
-
-Right-clicking the background clears the selection, so start the script another way: in the Script Library, right-click **Pulisci diagramma → Run Script** with the diagram still open, or add the same script to a **Link Group** and use **right-click the relationship → Specialize → Scripts**. EA lets you select only one relationship at a time; select tables to clean several. **Script Output** names the scope used.
+The first group covers everyday use; the others are optional. To update, paste the new version into each script: every **Script Output** line shows the installed version.
 
 ## Help
 
@@ -41,6 +47,6 @@ Right-clicking the background clears the selection, so start the script another 
 
 The script saves the diagram before modifying label visibility. Cardinality values are unchanged. There is no automatic undo.
 
-Automated tests use simulated EA. Whole-diagram cleaning has been used in Enterprise Architect; selection scope still needs a live check.
+Automated tests use simulated EA. Whole-diagram cleaning has been used in Enterprise Architect; the relationship, table and package commands still need a live check.
 
 [Technical details](development.md) · [MIT license](../LICENSE)

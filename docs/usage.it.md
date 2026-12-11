@@ -18,15 +18,19 @@ Una relazione non leggibile o non aggiornabile viene saltata; le altre vengono e
 
 Se la vista non mostra le modifiche, riapri il diagramma. Notazioni e shape script personalizzati possono gestire le etichette diversamente.
 
-## La pulizia della selezione non fa nulla
+## Il comando pulisce più o meno del previsto
 
-Se in **Script Output** l'ambito è "tutto il diagramma", la selezione è stata persa: avvia lo script dalla Script Library o dal menu della relazione, non dallo sfondo.
+In **Script Output** l'ambito indica cosa è stato pulito. Controlla che lo script sia nel gruppo del tipo giusto (Diagram, Link, Element o Package): l'ambito dipende da dove fai clic destro, non dal nome dello script.
 
-Se le etichette sono nascoste in tutto il diagramma, la pulizia della selezione si ferma: toglierle mostrerebbe anche le etichette delle altre relazioni. Esegui prima Pulisci diagramma senza selezione.
+Per le tabelle, vengono pulite le relazioni collegate ad almeno una tabella selezionata, anche se l'altra estremità non è selezionata.
+
+Se le etichette sono nascoste in tutto il diagramma, i comandi per relazione e tabelle si fermano: toglierle mostrerebbe anche le etichette delle altre relazioni. Esegui prima **Pulisci diagramma**.
+
+Con **Pulisci pacchetto**, un diagramma che dà errore viene saltato e gli altri vengono puliti. Gli altri diagrammi aperti in schede si aggiornano quando li riapri.
 
 ## Cosa viene modificato
 
-Solo la visualizzazione delle etichette nel diagramma aperto. I valori delle cardinalità, le relazioni nascoste, le posizioni delle linee e gli altri stili vengono conservati.
+Solo la visualizzazione delle etichette nei diagrammi dell'ambito scelto. I valori delle cardinalità, le relazioni nascoste, le posizioni delle linee e gli altri stili vengono conservati.
 
 Lo script salva il diagramma prima di modificare le etichette. Si avvia quando lo esegui e non offre un annullamento automatico.
 
