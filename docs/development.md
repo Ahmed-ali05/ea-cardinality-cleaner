@@ -1,6 +1,10 @@
 # Development
 
-The only source file is `scripts/pulisci-diagramma.js`. It runs directly inside EA's JScript engine with `Repository` and `Session` and requires no runtime dependencies. `npm run build` wraps it into `dist/ea-cardinality-cleaner.xml`, an EA reference data file (`t_script`, "Automation Scripts") that creates the four groups (`DIAGRAM`, `CONTEXTLINK`, `CONTEXTELEMENT`, `CONTEXTPACKAGE`) with fixed GUIDs, so a re-import replaces them. Each group holds two scripts: the source as is, and its undo variant, which is the same source with `var UNDO = true;` (and a header suffix). The build also writes that variant to `dist/annulla-pulizia.js`; a test checks that the two differ only in those two lines.
+The only source file is `scripts/pulisci-diagramma.js`. It runs directly inside EA's JScript engine with `Repository` and `Session` and requires no runtime dependencies. `npm run build` wraps it into `dist/ea-cardinality-cleaner.xml`, an EA reference data file (`t_script`, "Automation Scripts") that creates the four groups (`DIAGRAM`, `CONTEXTLINK`, `CONTEXTELEMENT`, `CONTEXTPACKAGE`) with fixed GUIDs, so a re-import replaces them. Each group holds two scripts: the cleaning script and its undo variant, which is the same source with `var UNDO = true;`.
+
+## Languages
+
+`var LANG = "it";` picks the `TEXT` table used for **Script Output** (`it` or `en`). The build makes one XML per language, `dist/ea-cardinality-cleaner.xml` (Italian) and `dist/ea-cardinality-cleaner-en.xml` (English), with translated group and command names from `COMMANDS` and the same GUIDs, so importing one replaces the other. It also writes the variants for manual install: `annulla-pulizia.js`, `cardinality-cleaner-en.js`, `undo-cleaning-en.js`; `scripts/pulisci-diagramma.js` is the Italian cleaning script. Tests check that each variant differs only in the header and the two switch lines, and that both `TEXT` tables have the same keys and placeholders. To add a language, add a `TEXT` table, names in `COMMANDS`, `LANGUAGES`, `SUFFIX` and `FILES`.
 
 ## Visibility
 
@@ -65,7 +69,7 @@ npm run build
 
 ## Release
 
-Bump the version in `package.json` and in the script header and `VERSION` (a test checks they match), merge, then create the tag `vX.Y.Z` (with `git push` or from GitHub's new release page). The Release workflow tests, builds and attaches the XML, the script and the undo script, creating the release if it does not exist yet. To attach them to an existing tag, run the workflow by hand with that tag; README links use `releases/latest`.
+Bump the version in `package.json` and in the script header and `VERSION` (a test checks they match), merge, then create the tag `vX.Y.Z` (with `git push` or from GitHub's new release page). The Release workflow tests, builds and attaches both XML files and the script variants, creating the release if it does not exist yet. To attach them to an existing tag, run the workflow by hand with that tag; README links use `releases/latest`.
 
 Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover the four scopes, package recursion and partial failures, undo (exact restore, oldest backup kept, per-diagram backups, partial undo, failed backup or restore), and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
 

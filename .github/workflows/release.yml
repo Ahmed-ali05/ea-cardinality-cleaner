@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files="dist/ea-cardinality-cleaner.xml scripts/pulisci-diagramma.js dist/annulla-pulizia.js"
+          files="dist/ea-cardinality-cleaner.xml dist/ea-cardinality-cleaner-en.xml scripts/pulisci-diagramma.js dist/annulla-pulizia.js dist/cardinality-cleaner-en.js dist/undo-cleaning-en.js"
           if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
             gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber ${files}
           else
