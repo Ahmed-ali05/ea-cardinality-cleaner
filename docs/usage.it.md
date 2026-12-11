@@ -10,6 +10,10 @@ Se manca, apri la Script Library e fai **clic destro sul gruppo → Group Proper
 
 Puoi anche lasciare il diagramma aperto e avviare il comando dalla Script Library con **clic destro su Pulisci diagramma → Run Script**.
 
+## Import Reference Data non mostra Automation Scripts
+
+Controlla di aver scelto il file `ea-cardinality-cleaner.xml` della release. Se l'import non è disponibile nella tua edizione o il modello è in sola lettura, usa l'installazione manuale descritta nel [README](../README.md).
+
 ## La pulizia non modifica alcune relazioni
 
 Apri **Script Output** per leggere il riepilogo e gli errori. Controlla che il diagramma sia modificabile e che tu abbia i permessi necessari.

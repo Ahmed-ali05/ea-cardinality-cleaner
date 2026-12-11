@@ -1,6 +1,6 @@
 # Development
 
-The only installable file is `scripts/pulisci-diagramma.js`. It runs directly inside EA's JScript engine with `Repository` and `Session`. The file is edited and used directly; it requires no runtime dependencies.
+The only source file is `scripts/pulisci-diagramma.js`. It runs directly inside EA's JScript engine with `Repository` and `Session` and requires no runtime dependencies. `npm run build` wraps it into `dist/ea-cardinality-cleaner.xml`, an EA reference data file (`t_script`, "Automation Scripts") that creates the four groups (`DIAGRAM`, `CONTEXTLINK`, `CONTEXTELEMENT`, `CONTEXTPACKAGE`) with fixed GUIDs, so a re-import replaces them.
 
 ## Visibility
 
@@ -41,7 +41,12 @@ Node.js 22 or later is required only for development. There are no third-party d
 ```sh
 npm run check
 npm test
+npm run build
 ```
+
+## Release
+
+Bump the version in `package.json` and in the script header and `VERSION` (a test checks they match), merge, then push a tag `vX.Y.Z`. The Release workflow tests, builds and publishes the XML and the script; README links use `releases/latest`.
 
 Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover the four scopes, package recursion and partial failures, and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
 

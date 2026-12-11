@@ -2,7 +2,7 @@
 
 Nasconde le etichette delle relazioni tra tabelle in Enterprise Architect e lascia visibili le cardinalità.
 
-**[Scarica lo script](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** · [English](docs/usage.en.md)
+**[Scarica il file di installazione](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)** · [English](docs/usage.en.md)
 
 ## Cosa serve
 
@@ -25,8 +25,24 @@ EA permette di selezionare una sola relazione alla volta: per pulirne diverse, s
 
 ## Installazione
 
-1. Apri **Specialize → Tools → Script Library**.
-2. Crea i gruppi che ti servono, con questo tipo e questo script **JScript**:
+1. Scarica **[ea-cardinality-cleaner.xml](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)**.
+2. In EA apri **Settings → Model → Transfer → Import Reference Data** (nelle versioni precedenti alla 16 il menu è **Configure** invece di **Settings**).
+3. Nella scheda **Import File** premi **Select File** e scegli il file scaricato.
+4. Seleziona **Automation Scripts** e premi **Import**.
+
+In **Specialize → Tools → Script Library** compaiono i quattro gruppi `Cardinality Cleaner - …`, già configurati. I comandi sono subito nei menu.
+
+**Aggiornare:** importa allo stesso modo il file della nuova versione; sostituisce gli script esistenti. La versione installata compare in ogni riga di **Script Output**.
+
+**Aggiornamento automatico (facoltativo):** se usi la scheda **Shared File** invece di **Import File** e scegli un file in una cartella condivisa (per esempio quella del corso), EA lo reimporta da solo quando il file cambia.
+
+Se avevi già creato a mano il gruppo `Tabelle` con la versione 0.3, eliminalo dopo l'import, così non vedi il comando due volte.
+
+<details>
+<summary>Installazione manuale, senza import</summary>
+
+1. Scarica **[pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** e apri **Specialize → Tools → Script Library**.
+2. Crea i gruppi che ti servono, ognuno con uno script **JScript**:
 
    | Gruppo | Tipo (Group Type) | Script |
    | --- | --- | --- |
@@ -35,9 +51,9 @@ EA permette di selezionare una sola relazione alla volta: per pulirne diverse, s
    | `Tabelle selezionate` | **Element** | Pulisci relazioni tabelle |
    | `Pacchetti` | **Package** | Pulisci pacchetto |
 
-3. In ogni script incolla **tutto il contenuto del file scaricato**, al posto del codice predefinito, e salva. È lo stesso file per tutti e quattro.
+3. In ogni script incolla tutto il contenuto del file, al posto del codice predefinito, e salva. È lo stesso file per tutti e quattro.
 
-Basta il primo gruppo per l'uso di sempre; gli altri sono facoltativi. Per aggiornare, incolla la nuova versione in ogni script: la versione installata compare in ogni riga di **Script Output**.
+</details>
 
 [Aiuto](docs/usage.it.md) · [Licenza MIT](LICENSE)
 

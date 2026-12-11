@@ -2,7 +2,7 @@
 
 Hide table relationship labels in Enterprise Architect while keeping cardinalities visible.
 
-**[Download the script](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** · [Italiano](../README.md)
+**[Download the installer file](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)** · [Italiano](../README.md)
 
 ## Requirements
 
@@ -25,19 +25,18 @@ EA lets you select only one relationship at a time: to clean several, select the
 
 ## Install
 
-1. Open **Specialize → Tools → Script Library**.
-2. Create the groups you need, each with this type and **JScript** script:
+1. Download **[ea-cardinality-cleaner.xml](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)**.
+2. In EA open **Settings → Model → Transfer → Import Reference Data** (**Configure** instead of **Settings** before version 16).
+3. On the **Import File** tab click **Select File** and pick the downloaded file.
+4. Select **Automation Scripts** and click **Import**.
 
-   | Group | Group Type | Script |
-   | --- | --- | --- |
-   | `Tables` | **Diagram** | Pulisci diagramma |
-   | `Relationships` | **Link** | Pulisci relazione |
-   | `Selected tables` | **Element** | Pulisci relazioni tabelle |
-   | `Packages` | **Package** | Pulisci pacchetto |
+The four `Cardinality Cleaner - …` groups appear in **Specialize → Tools → Script Library**, already configured, and the commands are in the menus.
 
-3. Paste **the whole downloaded file** into each script, replacing the template, and save. It is the same file for all four.
+**Update:** import the new version's file the same way; it replaces the existing scripts. Every **Script Output** line shows the installed version. With the **Shared File** tab and a file in a shared folder, EA re-imports it automatically when it changes.
 
-The first group covers everyday use; the others are optional. To update, paste the new version into each script: every **Script Output** line shows the installed version.
+If you created the `Tables` group by hand for 0.3, delete it after importing so the command does not appear twice.
+
+**Manual install:** download [pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js), create one JScript per group (Diagram, Link, Element, Package) in the Script Library, and paste the whole file into each.
 
 ## Help
 

@@ -29,3 +29,5 @@ jobs:
         run: npm run check
       - name: Test cleaning and failure handling
         run: npm test
+      - name: Build EA import file
+        run: npm run build

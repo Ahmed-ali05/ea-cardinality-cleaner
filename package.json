@@ -10,7 +10,8 @@
   },
   "scripts": {
     "check": "node --check scripts/pulisci-diagramma.js",
-    "test": "node --test test/ea-cardinality-cleaner.test.cjs"
+    "test": "node --test test/ea-cardinality-cleaner.test.cjs test/ea-import.test.cjs",
+    "build": "node tools/build-ea-import.cjs"
   },
   "repository": {
     "type": "git",
