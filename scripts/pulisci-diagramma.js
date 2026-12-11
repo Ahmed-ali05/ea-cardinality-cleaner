@@ -1,4 +1,4 @@
-// EA Cardinality Cleaner 0.4.0
+// EA Cardinality Cleaner 0.5.0
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Ali
 // Standalone EA JScript. Paste this same file into each script group you want to use:
@@ -6,14 +6,19 @@
 //   Link group     -> right-click a relationship: only that relationship
 //   Element group  -> right-click one of the selected tables: their relationships
 //   Package group  -> right-click a package: every diagram in it and its sub-packages
-// The scope comes from what was right-clicked. No dialogs, local files or automatic undo.
+// The scope comes from what was right-clicked. No dialogs or local files.
+// Undo: before changing a relationship, the original label settings are kept in a tagged value
+// of its connector (one per diagram). The "Annulla pulizia" commands are this same file with
+// UNDO = true (npm run build writes it to dist/annulla-pulizia.js); they restore those settings.
 
 (function()
 {
-    var VERSION = "0.4.0";
+    var UNDO = false;
+    var VERSION = "0.5.0";
     var LABELS = ["LLB", "LRB", "LLT", "LRT", "LMT", "LMB", "IRHS", "ILHS"];
     var FLAGS = ["0", "0", "1", "1", "1", "1", "1", "1"];
     var OT_ELEMENT = 4, OT_PACKAGE = 5, OT_CONNECTOR = 7, OT_DIAGRAM = 8;
+    var BACKUP_TAG = "CardinalityCleaner:";
 
     var totals = { updated: 0, unchanged: 0, errors: 0, details: 0, diagrams: 0 };
 
@@ -65,6 +70,31 @@
         return result;
     }
 
+    function removeStyleFlag(style, name)
+    {
+        return String(style || "").replace(new RegExp("(^|;)" + name + "=[^;]*;?", "g"), "$1");
+    }
+
+    // "~" means the label segment was absent, "" that it had no HDN flag.
+    function readLabelFlag(geometry, name)
+    {
+        var segment = new RegExp("(^|;)\\$?" + name + "=([^;]*)").exec(geometry);
+        if (!segment) return "~";
+        var hdn = /(^|:)HDN=([^:]*)/.exec(segment[2]);
+        return hdn ? hdn[2] : "";
+    }
+
+    function restoreLabelFlag(geometry, name, flag)
+    {
+        if (flag == "~")
+            return geometry.replace(new RegExp("(^|;)\\$?" + name + "=[^;]*;?", "g"), "$1");
+        if (flag != "") return setLabelFlag(geometry, name, flag);
+        return geometry.replace(new RegExp("(^|;)(\\$?" + name + "=)([^;]*)", "g"), function(match, separator, label, value)
+        {
+            return separator + label + value.replace(/(^|:)HDN=[^:]*/g, "").replace(/^:/, "");
+        });
+    }
+
     function safe(read)
     {
         try { return read(); }
@@ -113,9 +143,190 @@
         return { elements: elements, count: count };
     }
 
-    // ---- Cleaning one diagram ---------------------------------------------------------------
+    // ---- Backup of the original labels ------------------------------------------------------
 
-    function cleanDiagram(diagramId, scope, name)
+    function backupText(link, geometry, suppressed)
+    {
+        var parts = ["v1", "S=" + (suppressed ? "1" : ""), "L=" + (link.HiddenLabels ? "1" : "0")];
+        var hide = readStyleFlag(link.Style, "HideLabels");
+        parts.push("H=" + encodeURIComponent(hide == null ? "~" : hide));
+        for (var i = 0; i < LABELS.length; i++)
+            parts.push(LABELS[i] + "=" + encodeURIComponent(readLabelFlag(geometry, LABELS[i])));
+        return parts.join(";");
+    }
+
+    function parseBackup(text)
+    {
+        var parts = String(text || "").split(";");
+        if (parts[0] != "v1") return null;
+        var backup = {};
+        for (var i = 1; i < parts.length; i++)
+        {
+            var at = parts[i].indexOf("=");
+            if (at > 0) backup[parts[i].substring(0, at)] = decodeURIComponent(parts[i].substring(at + 1));
+        }
+        return backup;
+    }
+
+    function findTag(connector, tagName)
+    {
+        var tags = connector.TaggedValues;
+        for (var i = 0; i < tags.Count; i++)
+            if (String(tags.GetAt(i).Name) == tagName) return { tags: tags, index: i, tag: tags.GetAt(i) };
+        return null;
+    }
+
+    function getConnector(connectorId)
+    {
+        var connector = Repository.GetConnectorByID(connectorId);
+        if (connector == null) throw new Error("connettore " + connectorId + " non trovato");
+        return connector;
+    }
+
+    // Keeps the oldest backup: a second cleaning must not overwrite the labels from before the first.
+    function saveBackup(connectorId, tagName, text, suppressed)
+    {
+        var connector = getConnector(connectorId);
+        var found = findTag(connector, tagName);
+        var tag = found ? found.tag : null;
+        if (tag != null)
+        {
+            var old = parseBackup(tag.Value);
+            if (old == null) throw new Error("copia delle etichette originali non leggibile");
+            if (!suppressed || old.S == "1") return;
+            tag.Value = String(tag.Value).replace(/;S=[^;]*/, ";S=1"); // Remember the diagram-wide suppression too.
+        }
+        else
+        {
+            tag = connector.TaggedValues.AddNew(tagName, "");
+            tag.Value = text;
+        }
+        if (!tag.Update()) throw new Error("copia delle etichette originali non salvata: " + tag.GetLastError());
+    }
+
+    // ---- Cleaning and restoring one diagram -------------------------------------------------
+
+    function cleanLinks(diagram, targets, scope, name, tagName)
+    {
+        var refresh = false;
+        var suppressed = readStyleFlag(diagram.StyleEx, "SuppConnectorLabels") == "1";
+        // Lifting the diagram-wide suppression would also reveal labels outside a partial scope.
+        if (suppressed && scope.partial)
+        {
+            report(name + ": le etichette sono nascoste in tutto il diagramma. Esegui prima " +
+                "la pulizia dell'intero diagramma. Nessuna etichetta modificata.");
+            return false;
+        }
+
+        // First keep the original labels; a relationship whose copy fails is left untouched.
+        var pending = [];
+        var suppressionSaved = false;
+        for (var i = 0; i < targets.length; i++)
+        {
+            var link = targets[i];
+            try
+            {
+                var original = String(link.Geometry || "");
+                var geometry = original;
+                for (var j = 0; j < LABELS.length; j++) geometry = setLabelFlag(geometry, LABELS[j], FLAGS[j]);
+                var style = setStyleFlag(link.Style, "HideLabels", "0");
+                var changed = geometry != original || style != String(link.Style || "") || link.HiddenLabels;
+                if (changed || suppressed)
+                    saveBackup(link.ConnectorID, tagName, backupText(link, original, suppressed), suppressed);
+                if (changed) pending.push({ link: link, index: i, geometry: geometry, style: style });
+                else totals.unchanged++;
+                if (suppressed) suppressionSaved = true;
+            }
+            catch (error) { report(name + ", relazione " + (i + 1) + ": " + errorText(error)); }
+        }
+
+        if (suppressed && suppressionSaved)
+        {
+            // A failure here propagates: the caller reloads the diagram and no label is changed.
+            diagram.StyleEx = setStyleFlag(diagram.StyleEx, "SuppConnectorLabels", "0");
+            if (!diagram.Update()) throw new Error("Diagramma non aggiornabile: " + diagram.GetLastError());
+            refresh = true;
+        }
+        else if (suppressed)
+        {
+            // Without a copy that records it, the diagram-wide suppression could not be restored.
+            report(name + ": impossibile salvare le etichette originali. Nessuna etichetta modificata.");
+            return false;
+        }
+        for (var i = 0; i < pending.length; i++)
+        {
+            var item = pending[i];
+            try
+            {
+                refresh = true;
+                item.link.HiddenLabels = false;
+                item.link.Style = item.style;
+                item.link.Geometry = item.geometry;
+                if (!item.link.Update()) throw new Error(item.link.GetLastError());
+                totals.updated++;
+            }
+            catch (error) { report(name + ", relazione " + (item.index + 1) + ": " + errorText(error)); }
+        }
+        return refresh;
+    }
+
+    function restoreLinks(diagram, targets, scope, name, tagName)
+    {
+        var refresh = false;
+        var suppress = false;
+        for (var i = 0; i < targets.length; i++)
+        {
+            var link = targets[i];
+            try
+            {
+                var connector = getConnector(link.ConnectorID);
+                var found = findTag(connector, tagName);
+                if (found == null) { totals.unchanged++; continue; }
+                var backup = parseBackup(found.tag.Value);
+                if (backup == null) throw new Error("copia delle etichette originali non leggibile");
+                if (backup.S == "1") suppress = true;
+
+                var original = String(link.Geometry || "");
+                var geometry = original;
+                for (var j = 0; j < LABELS.length; j++)
+                    if (backup[LABELS[j]] != null) geometry = restoreLabelFlag(geometry, LABELS[j], backup[LABELS[j]]);
+                var style = backup.H == null ? String(link.Style || "") : backup.H == "~" ?
+                    removeStyleFlag(link.Style, "HideLabels") : setStyleFlag(link.Style, "HideLabels", backup.H);
+                var hidden = backup.L == "1";
+                if (geometry != original || style != String(link.Style || "") || hidden != !!link.HiddenLabels)
+                {
+                    refresh = true;
+                    link.HiddenLabels = hidden;
+                    link.Style = style;
+                    link.Geometry = geometry;
+                    if (!link.Update()) throw new Error(link.GetLastError());
+                }
+                found.tags.DeleteAt(found.index, false);
+                found.tags.Refresh();
+                totals.updated++;
+            }
+            catch (error) { report(name + ", relazione " + (i + 1) + ": " + errorText(error)); }
+        }
+        if (suppress)
+        {
+            if (scope.partial)
+                log(name + ": le etichette erano nascoste in tutto il diagramma. Per nasconderle di nuovo " +
+                    "usa Annulla pulizia diagramma.");
+            else if (readStyleFlag(diagram.StyleEx, "SuppConnectorLabels") != "1")
+            {
+                refresh = true;
+                try
+                {
+                    diagram.StyleEx = setStyleFlag(diagram.StyleEx, "SuppConnectorLabels", "1");
+                    if (!diagram.Update()) throw new Error(diagram.GetLastError());
+                }
+                catch (error) { report(name + ", impostazione generale del diagramma: " + errorText(error)); }
+            }
+        }
+        return refresh;
+    }
+
+    function processDiagram(diagramId, scope, name)
     {
         var current = safe(function() { return Repository.GetCurrentDiagram(); });
         var isOpen = current != null && current.DiagramID == diagramId;
@@ -133,50 +344,19 @@
             try
             {
                 var item = diagram.DiagramLinks.GetAt(i);
-                if (!item.IsHidden && scope.matches(item)) targets.push(item);
+                // Undo also covers relationships hidden after they were cleaned.
+                if ((UNDO || !item.IsHidden) && scope.matches(item)) targets.push(item);
             }
             catch (error) { readErrors++; report(name + ", lettura relazione " + (i + 1) + ": " + errorText(error)); }
         }
         if (targets.length == 0) return { empty: true, readErrors: readErrors };
 
-        var refresh = false;
+        var refresh = true; // Until the work below reports otherwise, COM objects may hold changes.
         try
         {
-            if (readStyleFlag(diagram.StyleEx, "SuppConnectorLabels") == "1")
-            {
-                // Lifting the diagram-wide suppression would also reveal labels outside a partial scope.
-                if (scope.partial)
-                {
-                    report(name + ": le etichette sono nascoste in tutto il diagramma. Esegui prima " +
-                        "la pulizia dell'intero diagramma. Nessuna etichetta modificata.");
-                    return { empty: false, readErrors: readErrors };
-                }
-                refresh = true;
-                diagram.StyleEx = setStyleFlag(diagram.StyleEx, "SuppConnectorLabels", "0");
-                if (!diagram.Update()) throw new Error("Diagramma non aggiornabile: " + diagram.GetLastError());
-            }
-            for (var i = 0; i < targets.length; i++)
-            {
-                var link = targets[i];
-                try
-                {
-                    var geometry = String(link.Geometry || "");
-                    for (var j = 0; j < LABELS.length; j++) geometry = setLabelFlag(geometry, LABELS[j], FLAGS[j]);
-                    var style = setStyleFlag(link.Style, "HideLabels", "0");
-                    if (geometry == String(link.Geometry || "") && style == String(link.Style || "") && !link.HiddenLabels)
-                    {
-                        totals.unchanged++;
-                        continue;
-                    }
-                    refresh = true;
-                    link.HiddenLabels = false;
-                    link.Style = style;
-                    link.Geometry = geometry;
-                    if (!link.Update()) throw new Error(link.GetLastError());
-                    totals.updated++;
-                }
-                catch (error) { report(name + ", relazione " + (i + 1) + ": " + errorText(error)); }
-            }
+            var tagName = BACKUP_TAG + diagramId;
+            refresh = UNDO ? restoreLinks(diagram, targets, scope, name, tagName) :
+                cleanLinks(diagram, targets, scope, name, tagName);
         }
         finally
         {
@@ -208,7 +388,8 @@
 
     function summary(scopeText)
     {
-        log("Ambito: " + scopeText + ". Aggiornate: " + totals.updated + "; gia' corrette: " + totals.unchanged +
+        log("Ambito: " + scopeText + ". " + (UNDO ? "Ripristinate: " + totals.updated + "; senza pulizia da annullare: " :
+            "Aggiornate: " + totals.updated + "; gia' corrette: ") + totals.unchanged +
             "; errori: " + totals.errors + "." +
             (totals.errors > totals.details ? " Mostrati i primi " + totals.details + " dettagli." : ""));
     }
@@ -224,7 +405,7 @@
             if (diagrams.length == 0) { log("Nessun diagramma nel pacchetto " + context.Name + "."); return; }
             for (var i = 0; i < diagrams.length; i++)
             {
-                try { cleanDiagram(diagrams[i].id, wholeDiagram(), diagrams[i].name); }
+                try { processDiagram(diagrams[i].id, wholeDiagram(), diagrams[i].name); }
                 catch (error) { report(diagrams[i].name + ": " + errorText(error)); }
             }
             summary("pacchetto " + context.Name + " (" + totals.diagrams + " diagrammi)");
@@ -255,11 +436,12 @@
             name = String(context.Name);
         }
 
-        if (!diagramId) { log("Apri un diagramma e riesegui la pulizia."); return; }
-        var result = cleanDiagram(diagramId, scope, name);
+        if (!diagramId) { log("Apri un diagramma e riesegui il comando."); return; }
+        var result = processDiagram(diagramId, scope, name);
         if (result.empty)
         {
             log(result.readErrors ? "Nessuna relazione leggibile. Errori: " + totals.errors + "." :
+                UNDO ? "Nessuna relazione da ripristinare (" + scopeText + ")." :
                 "Nessuna relazione visibile da pulire (" + scopeText + ").");
             return;
         }
@@ -267,5 +449,5 @@
     }
 
     try { main(); }
-    catch (error) { log("Pulizia interrotta: " + errorText(error)); }
+    catch (error) { log((UNDO ? "Annullamento interrotto: " : "Pulizia interrotta: ") + errorText(error)); }
 })();

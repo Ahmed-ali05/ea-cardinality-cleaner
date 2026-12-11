@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   release:
-    name: Publish script and EA import file
+    name: Publish scripts and EA import file
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files="dist/ea-cardinality-cleaner.xml scripts/pulisci-diagramma.js"
+          files="dist/ea-cardinality-cleaner.xml scripts/pulisci-diagramma.js dist/annulla-pulizia.js"
           if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
             gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber ${files}
           else

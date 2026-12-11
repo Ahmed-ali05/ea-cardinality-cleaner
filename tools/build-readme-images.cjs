@@ -76,6 +76,10 @@ function scope(kind) {
       before:{st:{c1:'dirty',c2:'dirty',c3:'dirty'},hl:'c1'}, after:{st:{c1:'clean',c2:'dirty',c3:'dirty'},tealLines:true}, cur:[300,86], n:[1,2] },
     tables: { title:'Seleziona le tabelle, poi clic destro', sub:'Ctrl+clic o riquadro, poi clic destro su una di esse', where:'una delle tabelle selezionate', cmd:'Pulisci relazioni tabelle', res:'le relazioni di Cliente e Ordine',
       before:{st:{c1:'dirty',c2:'dirty',c3:'dirty'},sel:[0,1]}, after:{st:{c1:'clean',c2:'clean',c3:'dirty'},tealLines:true}, cur:[440,95], n:[2,1] },
+    undo: { title:'Clic destro dove avevi pulito', sub:'lo stesso punto: sfondo, relazione, tabelle o pacchetto', where:'lo sfondo del diagramma', cmd:'Annulla pulizia diagramma',
+      res:'tornano le etichette di prima', resHead:'le etichette tornano com\u2019erano prima della pulizia',
+      before:{st:{c1:'clean',c2:'clean',c3:'clean'},tealLines:true}, after:{st:{c1:'dirty',c2:'dirty',c3:'dirty'}}, cur:[245,205], ripple:true,
+      legend:'Ripristinate: 3 relazioni' },
   }[kind];
   let b = shadow + r(0,0,W,H,{rx:18,f:C.bg});
   const head = (x,n,title,sub) => stepNum(x+40,56,n) + t(x+66,54,title,{s:17,w:700}) + t(x+66,75,sub,{s:13.5,f:C.slate}) + l(x+24,96,x+566,96,{s:C.border,sw:1});
@@ -115,10 +119,11 @@ function scope(kind) {
   if (D.ripple) b += `<circle cx="${cx}" cy="${cy}" r="18" fill="${C.teal}" opacity="0.15"/><circle cx="${cx}" cy="${cy}" r="9" fill="${C.teal}" opacity="0.3"/>`;
   b += cursor(cx,cy);
   b += pill(44,452,('Specialize › Scripts › '+D.cmd).length*7.8+32,'Specialize › Scripts › '+D.cmd);
-  b += head(630,'2','Risultato','pulisce '+D.res);
+  b += head(630,'2','Risultato',D.resHead || 'pulisce '+D.res);
   b += g(662,104,`<g transform="scale(0.92)">${er(D.after,'it')}</g>`);
-  b += legend(654,460,D.n[0],D.n[1]);
-  return svg(W,H,b,`${D.cmd}: clic destro su ${D.where}; pulisce ${D.res}`);
+  if (D.legend) b += `<circle cx="662" cy="472" r="6" fill="${C.rose}"/>` + t(676,477,D.legend,{s:13.5,w:600});
+  else b += legend(654,460,D.n[0],D.n[1]);
+  return svg(W,H,b,D.legend ? `${D.cmd}: clic destro su ${D.where}; ${D.res}` : `${D.cmd}: clic destro su ${D.where}; pulisce ${D.res}`);
 }
 
 // ---------- before / after ----------
@@ -146,8 +151,8 @@ function beforeAfter(lang) {
 // ---------- banner ----------
 function banner(lang) {
   const L = lang=='it'
-    ? { kicker:'SCRIPT PER ENTERPRISE ARCHITECT', sub1:'Diagrammi ER leggibili in un clic.', sub2:'Via nomi, ruoli e stereotipi: restano le cardinalità.', chips:['4 comandi','Installazione con un file','Gratis · MIT'], title:'EA Cardinality Cleaner: diagrammi ER leggibili in un clic', a:'Cliente', b:'Ordine', n:['FK_Ordine_Cliente','+PK_Cliente','«FK»','+FK_Ordine'] }
-    : { kicker:'SCRIPT FOR ENTERPRISE ARCHITECT', sub1:'Readable ER diagrams in one click.', sub2:'Names, roles and stereotypes go: cardinalities stay.', chips:['4 commands','One-file install','Free · MIT'], title:'EA Cardinality Cleaner: readable ER diagrams in one click', a:'Customer', b:'Order', n:['FK_Order_Customer','+PK_Customer','«FK»','+FK_Order'] };
+    ? { kicker:'SCRIPT PER ENTERPRISE ARCHITECT', sub1:'Diagrammi ER leggibili in un clic.', sub2:'Via nomi, ruoli e stereotipi: restano le cardinalità.', chips:['4 comandi + annulla','Installazione con un file','Gratis · MIT'], title:'EA Cardinality Cleaner: diagrammi ER leggibili in un clic', a:'Cliente', b:'Ordine', n:['FK_Ordine_Cliente','+PK_Cliente','«FK»','+FK_Ordine'] }
+    : { kicker:'SCRIPT FOR ENTERPRISE ARCHITECT', sub1:'Readable ER diagrams in one click.', sub2:'Names, roles and stereotypes go: cardinalities stay.', chips:['4 commands + undo','One-file install','Free · MIT'], title:'EA Cardinality Cleaner: readable ER diagrams in one click', a:'Customer', b:'Order', n:['FK_Order_Customer','+PK_Customer','«FK»','+FK_Order'] };
   const W=1240,H=320;
   let b = `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#134e4a"/></linearGradient>
 <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#ffffff" opacity="0.07"/></pattern></defs>`;
@@ -234,7 +239,7 @@ function howTo() {
   b += g(x3+73,122,mini({links:['clean','clean','clean']}));
   b += r(x3+24,280,338,112,{rx:8,f:'#0f172a'});
   b += t(x3+40,302,'Script Output',{s:11,w:700,f:'#5eead4',ex:' letter-spacing="1"'});
-  b += t(x3+40,326,'[Cardinality Cleaner 0.4.0]',{s:12.5,m:1,f:'#cbd5e1'});
+  b += t(x3+40,326,'[Cardinality Cleaner 0.5.0]',{s:12.5,m:1,f:'#cbd5e1'});
   b += t(x3+40,346,'Ambito: tutto il diagramma.',{s:12.5,m:1,f:'#e2e8f0'});
   b += t(x3+40,366,'Aggiornate: 3; gia\' corrette: 0;',{s:12.5,m:1,f:'#e2e8f0'});
   b += t(x3+40,384,'errori: 0.',{s:12.5,m:1,f:'#e2e8f0'});
@@ -331,3 +336,4 @@ fs.writeFileSync(out+'/come-si-usa.svg', howTo());
 fs.writeFileSync(out+'/comandi.svg', commands());
 fs.writeFileSync(out+'/installazione.svg', install());
 for (const k of ['diagram','link','tables','package']) fs.writeFileSync(out+'/comando-'+{diagram:'diagramma',link:'relazione',tables:'tabelle',package:'pacchetto'}[k]+'.svg', scope(k));
+fs.writeFileSync(out+'/annulla-pulizia.svg', scope('undo'));

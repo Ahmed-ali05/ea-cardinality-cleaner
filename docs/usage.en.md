@@ -31,6 +31,12 @@ The menu is always **Specialize → Scripts → command name**. Cardinalities, l
 
 EA lets you select only one relationship at a time: to clean several, select the tables they connect (Ctrl+click or drag a box) and right-click one of them.
 
+## Undo
+
+Ctrl+Z does not undo changes made by a script. Each group therefore also has an undo command: **Annulla pulizia diagramma**, **Annulla pulizia relazione**, **Annulla pulizia tabelle** and **Annulla pulizia pacchetto**. Right-click the same place you cleaned and pick it: the labels come back as they were before the first cleaning, while lines or labels you moved afterwards keep their new position. You can also undo part of a cleaning, for example one relationship of a cleaned diagram.
+
+Before changing a relationship, the script stores its original label settings in a tagged value of the relationship named `CardinalityCleaner:<diagram id>`; undo deletes it. Only cleanings made with 0.5 or later can be undone.
+
 ## Install
 
 1. Download **[ea-cardinality-cleaner.xml](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)**.
@@ -38,13 +44,13 @@ EA lets you select only one relationship at a time: to clean several, select the
 3. On the **Import File** tab click **Select File** and pick the downloaded file.
 4. Select **Automation Scripts** and click **Import**.
 
-The four `Cardinality Cleaner - …` groups appear in **Specialize → Tools → Script Library**, already configured, and the commands are in the menus.
+The four `Cardinality Cleaner - …` groups appear in **Specialize → Tools → Script Library**, already configured, each with its cleaning and undo command, and the commands are in the menus.
 
 **Update:** import the new version's file the same way; it replaces the existing scripts. Every **Script Output** line shows the installed version. With the **Shared File** tab and a file in a shared folder, EA re-imports it automatically when it changes.
 
 If you created the `Tables` group by hand for 0.3, delete it after importing so the command does not appear twice.
 
-**Manual install:** download [pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js), create one JScript per group (Diagram, Link, Element, Package) in the Script Library, and paste the whole file into each.
+**Manual install:** download [pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js), create one JScript per group (Diagram, Link, Element, Package) in the Script Library, and paste the whole file into each. For undo, add a second JScript to each group with [annulla-pulizia.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/annulla-pulizia.js).
 
 ## Help
 
@@ -52,8 +58,10 @@ If you created the `Tables` group by hand for 0.3, delete it after importing so 
 - **Some labels unchanged?** Check **Script Output** and editing permissions. Individual failures are skipped. If global label suppression cannot be disabled, cleaning stops because cardinalities would remain hidden.
 - **Text still visible?** Reopen the diagram. Custom notations and shape scripts may render labels differently.
 
-The script saves the diagram before modifying label visibility. Cardinality values are unchanged. There is no automatic undo.
+- **Undo says "senza pulizia da annullare"?** That relationship has no stored settings: it was cleaned before 0.5, already restored, or the tagged value was deleted.
 
-Automated tests use simulated EA. The diagram, relationship and package commands and the XML import have been used in Enterprise Architect.
+The script saves the diagram before modifying label visibility. Cardinality values are unchanged.
+
+Automated tests use simulated EA. The diagram, relationship and package commands and the XML install have been tried in Enterprise Architect; the table command and undo still need a live check.
 
 [Technical details](development.md) · [MIT license](../LICENSE)

@@ -38,6 +38,8 @@ Non serve scegliere lo script giusto: **cosa viene pulito dipende da dove fai cl
 | [le relazioni di alcune tabelle](#le-relazioni-di-alcune-tabelle) | una delle tabelle selezionate | **Pulisci relazioni tabelle** |
 | [tutti i diagrammi di un pacchetto](#tutti-i-diagrammi-di-un-pacchetto) | il pacchetto nel Project Browser | **Pulisci pacchetto** |
 
+Accanto a ogni comando c'è il suo **Annulla pulizia**, che rimette le etichette com'erano: vedi [Annullare una pulizia](#annullare-una-pulizia).
+
 In rosso le etichette che restano, in verde le relazioni pulite.
 
 ### Tutto il diagramma
@@ -72,6 +74,25 @@ EA permette di selezionare una sola relazione alla volta: per pulirne diverse in
 
 Per sistemare un intero modello in una volta, anche prima di consegnarlo. Vengono puliti anche i diagrammi dei sotto-pacchetti; se uno dà errore viene saltato e gli altri vengono puliti comunque. I diagrammi aperti in altre schede si aggiornano quando li riapri.
 
+### Annullare una pulizia
+
+<p align="center">
+  <img src="docs/images/annulla-pulizia.svg" alt="A sinistra un diagramma pulito, con clic destro sullo sfondo e Annulla pulizia diagramma; a destra lo stesso diagramma con nomi, ruoli e stereotipi di nuovo visibili su tutte e tre le relazioni" width="100%">
+</p>
+
+In Enterprise Architect **Ctrl+Z non annulla le modifiche fatte da uno script**. Per questo, prima di pulire una relazione, lo script si annota quali etichette erano visibili. Per tornare indietro fai clic destro **nello stesso punto** e scegli il comando **Annulla pulizia** del menu:
+
+| Per annullare… | Clic destro su | Comando |
+| --- | --- | --- |
+| tutto il diagramma | sfondo del diagramma | **Annulla pulizia diagramma** |
+| una sola relazione | quella relazione | **Annulla pulizia relazione** |
+| le relazioni di alcune tabelle | una delle tabelle selezionate | **Annulla pulizia tabelle** |
+| tutti i diagrammi di un pacchetto | il pacchetto nel Project Browser | **Annulla pulizia pacchetto** |
+
+Le etichette tornano com'erano **prima della prima pulizia**, anche se nel frattempo hai pulito più volte. Se dopo la pulizia hai spostato linee o etichette, le posizioni nuove restano. Puoi anche annullare una parte sola: per esempio pulire tutto il diagramma e poi rimettere le etichette di una sola relazione.
+
+Le annotazioni sono salvate nel modello, quindi l'annullamento funziona anche dopo aver chiuso EA. Le trovi tra i **Tagged Values** della relazione, con il nome `CardinalityCleaner:` seguito dal numero del diagramma; l'annullamento le cancella. Non modificarle a mano. Funziona solo per le pulizie fatte dalla versione 0.5 in poi.
+
 > [!NOTE]
 > Se in un diagramma le etichette sono nascoste in blocco (impostazione generale del diagramma), i comandi per relazione e tabelle si fermano, perché toglierla mostrerebbe anche le etichette delle altre relazioni. In quel caso usa **Pulisci diagramma**. In ogni caso il riepilogo in **Script Output** dice cosa è stato pulito.
 
@@ -88,7 +109,7 @@ Serve Enterprise Architect su **Windows**, edizione **Corporate, Unified o Ultim
 3. Nella scheda **Import File** premi **Select File** e scegli il file scaricato.
 4. Seleziona **Automation Scripts** e premi **Import**.
 
-In **Specialize → Tools → Script Library** compaiono i quattro gruppi `Cardinality Cleaner - …`, già configurati, e i comandi sono subito nei menu.
+In **Specialize → Tools → Script Library** compaiono i quattro gruppi `Cardinality Cleaner - …`, già configurati, ognuno con il comando di pulizia e il suo **Annulla pulizia**. I comandi sono subito nei menu.
 
 **Aggiornare:** importa allo stesso modo il file della nuova versione; sostituisce gli script esistenti. La versione installata compare in ogni riga di **Script Output**.
 
@@ -99,7 +120,7 @@ Se avevi già creato a mano il gruppo `Tabelle` con la versione 0.3, eliminalo d
 <details>
 <summary>Installazione manuale, senza import</summary>
 
-1. Scarica **[pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** e apri **Specialize → Tools → Script Library**.
+1. Scarica **[pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** e, se vuoi anche l'annullamento, **[annulla-pulizia.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/annulla-pulizia.js)**. Poi apri **Specialize → Tools → Script Library**.
 2. Crea i gruppi che ti servono, ognuno con uno script **JScript**:
 
    | Gruppo | Tipo (Group Type) | Script |
@@ -110,6 +131,7 @@ Se avevi già creato a mano il gruppo `Tabelle` con la versione 0.3, eliminalo d
    | `Pacchetti` | **Package** | Pulisci pacchetto |
 
 3. In ogni script incolla tutto il contenuto del file, al posto del codice predefinito, e salva. È lo stesso file per tutti e quattro.
+4. Per l'annullamento aggiungi in ogni gruppo un secondo script JScript (per esempio `Annulla pulizia diagramma`) e incollaci `annulla-pulizia.js`.
 
 </details>
 
@@ -119,4 +141,4 @@ Non trovi il comando, alcune relazioni non cambiano o l'import non mostra Automa
 
 ---
 
-<sub>Le immagini di questa pagina sono illustrazioni, non screenshot di Enterprise Architect. I test automatici usano un ambiente EA simulato; la pulizia dell'intero diagramma è stata usata in Enterprise Architect, mentre i comandi per diagramma, relazione e pacchetto e l'import del file XML sono stati provati in Enterprise Architect. · [Licenza MIT](LICENSE)</sub>
+<sub>Le immagini di questa pagina sono illustrazioni, non screenshot di Enterprise Architect. I test automatici usano un ambiente EA simulato; i comandi per diagramma, relazione e pacchetto e l'installazione con il file XML sono stati provati in Enterprise Architect; il comando per le tabelle e l'annullamento vanno ancora verificati dal vivo. · [Licenza MIT](LICENSE)</sub>
