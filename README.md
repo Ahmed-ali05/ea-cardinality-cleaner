@@ -102,4 +102,4 @@ In **Specialize → Tools → Script Library** crea quattro gruppi di tipo **Dia
 
 ---
 
-<sub>Illustrazioni, non screenshot di EA. Il comando per le tabelle e l'annullamento non sono ancora stati provati in EA. · [Aiuto](docs/usage.it.md) · [Licenza MIT](LICENSE)</sub>
+<sub>[Aiuto](docs/usage.it.md) · [Licenza MIT](LICENSE)</sub>
