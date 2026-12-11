@@ -12,9 +12,13 @@ The only installable file is `scripts/pulisci-diagramma.js`. It runs directly in
 
 The parser handles both `LLB=` and `$LLB=` and preserves other geometry fields. Cardinality positions follow [Sparx staff guidance](https://sparxsystems.com/forums/smf/index.php?topic=17431.0). EA does not fully document this serialization; custom notations can behave differently.
 
+## Scope
+
+The selection is read from the current diagram before saving. `Diagram.SelectedConnector` (EA exposes at most one) limits cleaning to that link. Otherwise `Diagram.SelectedObjects` limits it to links whose model connector (`Repository.GetConnectorByID`, read only) has `ClientID` or `SupplierID` among the selected elements. With no selection, or if it cannot be read, the whole diagram is cleaned. A scoped run never lifts `SuppConnectorLabels`, because that would reveal labels outside the selection; it stops with a message instead.
+
 ## Execution
 
-Save the open diagram and read it again before changing label visibility. Iterate visible instances independently, skip unchanged links, and catch per-link read/update errors so later links are still processed. No model connector objects or cardinality values are changed.
+Save the open diagram and read it again before changing label visibility. Iterate visible instances independently, skip unchanged links, and catch per-link read/update errors so later links are still processed. Model connectors are only read for scope; no connector objects or cardinality values are changed.
 
 Reload the diagram once after attempted changes, including failed writes that may leave modified COM objects in memory. A no-op run does not issue `Update()` or reload. Do not change global UI settings.
 
@@ -29,9 +33,9 @@ npm run check
 npm test
 ```
 
-Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They do not prove COM behavior or actual EA performance.
+Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover selection scope and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
 
-For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Live validation is still pending.
+For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Whole-diagram cleaning has been used in EA; selection scope still needs live validation.
 
 ## References
 

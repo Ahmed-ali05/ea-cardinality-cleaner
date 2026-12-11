@@ -18,6 +18,12 @@ Una relazione non leggibile o non aggiornabile viene saltata; le altre vengono e
 
 Se la vista non mostra le modifiche, riapri il diagramma. Notazioni e shape script personalizzati possono gestire le etichette diversamente.
 
+## La pulizia della selezione non fa nulla
+
+Se in **Script Output** l'ambito è "tutto il diagramma", la selezione è stata persa: avvia lo script dalla Script Library o dal menu della relazione, non dallo sfondo.
+
+Se le etichette sono nascoste in tutto il diagramma, la pulizia della selezione si ferma: toglierle mostrerebbe anche le etichette delle altre relazioni. Esegui prima Pulisci diagramma senza selezione.
+
 ## Cosa viene modificato
 
 Solo la visualizzazione delle etichette nel diagramma aperto. I valori delle cardinalità, le relazioni nascoste, le posizioni delle linee e gli altri stili vengono conservati.

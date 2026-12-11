@@ -7,10 +7,12 @@ const { test } = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, '../scripts/pulisci-diagramma.js'), 'utf8');
 const geometry = 'SX=17;SY=-5;EDGE=3;$LLB=CX=10:HDN=1:CLR=-1;LRB=HDN=1;LLT=HDN=0;LRT=;LMT=HDN=0:OX=55;LMB=;IRHS=;ILHS=;';
 const labels = ['LLB','LRB','LLT','LRT','LMT','LMB','IRHS','ILHS'];
-function row(id, hidden=false) { return {id,geometry,style:'Mode=3;Color=16;HideLabels=1;',hidden}; }
+function row(id, hidden=false, ends=[100+id,200+id]) {
+    return {id,geometry,style:'Mode=3;Color=16;HideLabels=1;',hidden,client:ends[0],supplier:ends[1]};
+}
 function fixture(rows=[row(1),row(2)], style='Other=1;SuppConnectorLabels=1;') {
     return {rows,style,outputs:[],calls:[],linkUpdates:0,diagramUpdates:0,reloads:0,
-        dialogs:0,input:0,files:0,failIds:new Set(),readFailIds:new Set(),indexFail:new Set()};
+        dialogs:0,input:0,files:0,connectorReads:0,failIds:new Set(),readFailIds:new Set(),indexFail:new Set()};
 }
 function flag(text,label) {
     const segment = new RegExp('(?:^|;)\\$?'+label+'=([^;]*)').exec(text);
@@ -21,7 +23,15 @@ function execute(s) {
     function diagram() {
         return {
             DiagramID:7,StyleEx:s.style,
-            get SelectedConnector() { throw Error('Selection must not change scope'); },
+            get SelectedConnector() {
+                if (s.selectionFail) throw Error('selection unavailable');
+                return s.selectedConnector ? {ConnectorID:s.selectedConnector} : null;
+            },
+            get SelectedObjects() {
+                if (s.selectionFail) throw Error('selection unavailable');
+                const ids=s.selectedElements||[];
+                return {Count:ids.length,GetAt:i=>({ElementID:ids[i]})};
+            },
             DiagramLinks:{Count:s.rows.length,GetAt(i) {
                 if (s.indexFail.has(i)) throw Error('unreadable instance');
                 const r=s.rows[i];
@@ -50,7 +60,10 @@ function execute(s) {
             GetCurrentDiagram:()=>s.noDiagram?null:diagram(),
             SaveDiagram() {s.calls.push('save');if(s.failSave) throw Error('save failed');if(s.onSave)s.onSave();},
             GetDiagramByID() {s.calls.push('read');return s.missingAfterSave?null:diagram();},
-            GetConnectorByID() {throw Error('Must not read or edit model connector objects');},
+            GetConnectorByID(id) {
+                s.connectorReads++;const r=s.rows.find(x=>x.id===id);
+                return r?Object.freeze({ConnectorID:id,ClientID:r.client,SupplierID:r.supplier}):null;
+            },
             ReloadDiagram() {s.calls.push('reload');s.reloads++;if(s.failReload)throw Error('refresh failed');}
         },
         Session:{Output(text) {if(s.failLog)throw Error('output unavailable');s.outputs.push(text);},
@@ -146,4 +159,36 @@ test('A larger diagram updates only new links after the first run',()=>{
     assert.equal(s.linkUpdates,400);assert.equal(s.reloads,1);
     s.rows.push(row(401));execute(s);assert.equal(s.linkUpdates,401);assert.equal(s.reloads,2);
     assert.match(s.outputs.at(-1),/Aggiornate: 1; gia' corrette: 400/);
+});
+
+test('A selected relationship is the only one cleaned',()=>{
+    const s=fixture([row(1),row(2),row(3)],'Other=1;');s.selectedConnector=2;execute(s);
+    assert.equal(s.rows[0].geometry,geometry);assertClean(s.rows[1]);assert.equal(s.rows[2].geometry,geometry);
+    assert.equal(s.linkUpdates,1);assert.equal(s.connectorReads,0);
+    assert.match(s.outputs.at(-1),/Ambito: relazione selezionata\. Aggiornate: 1/);
+});
+test('Selected tables clean only relationships touching them, either end',()=>{
+    const s=fixture([row(1,false,[10,20]),row(2,false,[30,10]),row(3,false,[30,40]),row(4,true,[10,40])],'Other=1;');
+    s.selectedElements=[10,10];execute(s);
+    assertClean(s.rows[0]);assertClean(s.rows[1]);assert.equal(s.rows[2].geometry,geometry);assert.equal(s.rows[3].geometry,geometry);
+    assert.match(s.outputs.at(-1),/Ambito: relazioni della tabella selezionata\. Aggiornate: 2/);
+});
+test('A selection with no visible relationships changes nothing',()=>{
+    const s=fixture([row(1,false,[10,20])],'Other=1;');s.selectedElements=[99];execute(s);
+    assert.equal(s.linkUpdates,0);assert.equal(s.reloads,0);assert.match(s.outputs.at(-1),/Nessuna relazione visibile da pulire \(relazioni della tabella/);
+});
+test('Selection with diagram-wide label suppression stops without revealing other labels',()=>{
+    const s=fixture();s.selectedConnector=1;execute(s);
+    assert.equal(s.linkUpdates,0);assert.equal(s.diagramUpdates,0);assert.equal(s.reloads,0);
+    assert.match(s.style,/SuppConnectorLabels=1/);assert.match(s.outputs.at(-1),/senza selezione/);
+});
+test('Unreadable selection falls back to the whole diagram',()=>{
+    const s=fixture();s.selectionFail=true;execute(s);
+    s.rows.forEach(assertClean);assert.match(s.outputs.at(-1),/Ambito: tutto il diagramma\. Aggiornate: 2/);
+});
+test('Script source stays within JScript (ES3) syntax',()=>{
+    for(const [pattern,name] of [[/\b(let|const|class)\s/,'let/const/class'],[/=>/,'arrow function'],[/`/,'template literal'],
+        [/\.(at|includes|startsWith|endsWith|forEach|map|filter|find|some|every|reduce|trim)\(/,'ES5+ method'],
+        [/,\s*[\]}]/,'trailing comma'],[/\bJSON\b|Object\.(keys|create|freeze|defineProperty)/,'ES5 built-in']])
+        assert.doesNotMatch(source,pattern,name);
 });
