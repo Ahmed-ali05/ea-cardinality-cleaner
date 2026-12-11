@@ -25,21 +25,55 @@ Il menu è sempre **clic destro → Specialize → Scripts → nome del comando*
 
 ## Quattro comandi, un solo file
 
-Cosa viene pulito dipende da dove fai clic destro.
+Non serve scegliere lo script giusto: **cosa viene pulito dipende da dove fai clic destro**. Il menu è sempre lo stesso, **Specialize → Scripts**, e lì trovi il comando adatto a quel punto.
 
 <p align="center">
-  <img src="docs/images/comandi.svg" alt="Quattro comandi: Pulisci diagramma dallo sfondo, Pulisci relazione da una relazione, Pulisci relazioni tabelle dalle tabelle selezionate, Pulisci pacchetto da un pacchetto" width="100%">
+  <img src="docs/images/comandi.svg" alt="Panoramica dei quattro comandi: Pulisci diagramma dallo sfondo, Pulisci relazione da una relazione, Pulisci relazioni tabelle dalle tabelle selezionate, Pulisci pacchetto da un pacchetto" width="100%">
 </p>
 
-| Clic destro su | Comando | Cosa pulisce |
+| Vuoi pulire… | Clic destro su | Comando |
 | --- | --- | --- |
-| sfondo del diagramma | **Pulisci diagramma** | tutte le relazioni visibili del diagramma |
-| una relazione | **Pulisci relazione** | solo quella relazione |
-| una delle tabelle selezionate | **Pulisci relazioni tabelle** | le relazioni collegate ad almeno una delle tabelle selezionate |
-| un pacchetto nel Project Browser | **Pulisci pacchetto** | tutti i diagrammi del pacchetto e dei sotto-pacchetti |
+| [tutto il diagramma](#tutto-il-diagramma) | sfondo del diagramma | **Pulisci diagramma** |
+| [una sola relazione](#una-sola-relazione) | quella relazione | **Pulisci relazione** |
+| [le relazioni di alcune tabelle](#le-relazioni-di-alcune-tabelle) | una delle tabelle selezionate | **Pulisci relazioni tabelle** |
+| [tutti i diagrammi di un pacchetto](#tutti-i-diagrammi-di-un-pacchetto) | il pacchetto nel Project Browser | **Pulisci pacchetto** |
 
-> [!TIP]
-> EA permette di selezionare una sola relazione alla volta. Per pulirne diverse, seleziona le tabelle che collegano (Ctrl+clic o trascinando un riquadro) e fai clic destro su una di esse.
+In rosso le etichette che restano, in verde le relazioni pulite.
+
+### Tutto il diagramma
+
+<p align="center">
+  <img src="docs/images/comando-diagramma.svg" alt="Clic destro su uno spazio vuoto del diagramma e Pulisci diagramma: tutte e tre le relazioni restano con le sole cardinalità" width="100%">
+</p>
+
+Il caso più comune: hai finito il diagramma e vuoi renderlo leggibile. Fai clic destro **in uno spazio vuoto** (se fai clic su una tabella o su una linea il menu propone un altro comando). Funziona anche dal Project Browser, con clic destro sul diagramma, senza aprirlo.
+
+### Una sola relazione
+
+<p align="center">
+  <img src="docs/images/comando-relazione.svg" alt="Clic destro sulla relazione tra Cliente e Ordine e Pulisci relazione: solo quella relazione viene pulita, le altre due restano con le etichette" width="100%">
+</p>
+
+Utile quando hai appena aggiunto una relazione e non vuoi toccare il resto, per esempio etichette che hai lasciato visibili apposta.
+
+### Le relazioni di alcune tabelle
+
+<p align="center">
+  <img src="docs/images/comando-tabelle.svg" alt="Cliente e Ordine selezionati, clic destro su Ordine e Pulisci relazioni tabelle: vengono pulite le relazioni Cliente-Ordine e Ordine-Riga_ordine, resta invariata Prodotto-Riga_ordine" width="100%">
+</p>
+
+EA permette di selezionare una sola relazione alla volta: per pulirne diverse insieme, seleziona le tabelle che collegano (**Ctrl+clic** o trascinando un riquadro) e fai clic destro su una di esse. Viene pulita ogni relazione che tocca **almeno una** tabella selezionata, anche se l'altra estremità non è selezionata: nell'esempio `Ordine → Riga_ordine` viene pulita anche se `Riga_ordine` non è tra le tabelle scelte.
+
+### Tutti i diagrammi di un pacchetto
+
+<p align="center">
+  <img src="docs/images/comando-pacchetto.svg" alt="Clic destro sul pacchetto Ordini nel Project Browser e Pulisci pacchetto: vengono puliti Schema logico, Schema fisico e Versione 1 nel sotto-pacchetto Archivio" width="100%">
+</p>
+
+Per sistemare un intero modello in una volta, anche prima di consegnarlo. Vengono puliti anche i diagrammi dei sotto-pacchetti; se uno dà errore viene saltato e gli altri vengono puliti comunque. I diagrammi aperti in altre schede si aggiornano quando li riapri.
+
+> [!NOTE]
+> Se in un diagramma le etichette sono nascoste in blocco (impostazione generale del diagramma), i comandi per relazione e tabelle si fermano, perché toglierla mostrerebbe anche le etichette delle altre relazioni. In quel caso usa **Pulisci diagramma**. In ogni caso il riepilogo in **Script Output** dice cosa è stato pulito.
 
 ## Installazione
 
