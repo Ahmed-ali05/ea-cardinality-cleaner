@@ -40,23 +40,85 @@ const NOISE = {
   it: { c1:['+PK_Cliente','+FK_Ordine','FK_Ordine_Cliente'], c2:['+PK_Ordine','+FK_Riga','FK_Riga_Ordine'], c3:['+PK_Prodotto','+FK_Riga','FK_Riga_Prodotto'] },
   en: { c1:['+PK_Customer','+FK_Order','FK_Order_Customer'], c2:['+PK_Order','+FK_Line','FK_Line_Order'], c3:['+PK_Product','+FK_Line','FK_Line_Product'] },
 };
+// mode: 'before' | 'after' | { st: {c1,c2,c3: 'dirty'|'clean'}, sel: [table indexes], hl: 'c1', tealLines: bool }
 function er(mode, lang) {
-  const T = TABLES[lang], N = NOISE[lang], before = mode=='before';
-  const card = (x,y,s,a) => before ? t(x,y,s,{s:13,a,f:C.ink}) : t(x,y,s,{s:15,w:700,a,f:C.tealD});
-  const noise = (x,y,s,a) => before ? t(x,y,s,{s:12,a,f:C.rose}) : '';
+  const T = TABLES[lang], N = NOISE[lang];
+  const o = typeof mode == 'string' ? { st: { c1:mode=='before'?'dirty':'clean', c2:mode=='before'?'dirty':'clean', c3:mode=='before'?'dirty':'clean' } } : mode;
+  const dirty = k => o.st[k] == 'dirty';
+  const card = (k,x,y,s,a) => dirty(k) ? t(x,y,s,{s:13,a,f:C.ink}) : t(x,y,s,{s:15,w:700,a,f:C.tealD});
+  const noise = (k,x,y,s,a) => dirty(k) ? t(x,y,s,{s:12,a,f:C.rose}) : '';
+  const ls = k => o.hl == k ? {s:C.teal,sw:4} : (o.tealLines && !dirty(k)) ? {s:C.teal,sw:2.2} : {};
+  const handle = (x,y) => r(x-4,y-4,8,8,{f:'#fff',s:C.teal,sw:2});
   let b = '';
-  b += l(170,82,350,82) + l(425,134,425,262) + l(170,314,350,314);
+  b += l(170,82,350,82,ls('c1')) + l(425,134,425,262,ls('c2')) + l(170,314,350,314,ls('c3'));
+  if (o.hl == 'c1') b += handle(170,82) + handle(260,82) + handle(350,82);
   // c1 horizontal y=82
-  b += noise(176,74,N.c1[0]) + noise(344,74,N.c1[1],'end') + noise(260,58,N.c1[2],'middle') + noise(260,116,'«FK»','middle');
-  b += card(178,100,'1') + card(342,100,'0..*','end');
+  b += noise('c1',176,74,N.c1[0]) + noise('c1',344,74,N.c1[1],'end') + noise('c1',260,58,N.c1[2],'middle') + noise('c1',260,116,'«FK»','middle');
+  b += card('c1',178,100,'1') + card('c1',342,100,'0..*','end');
   // c2 vertical x=425
-  b += noise(432,150,N.c2[0]) + noise(432,252,N.c2[1]) + noise(432,202,N.c2[2]) + noise(418,202,'«FK»','end');
-  b += card(417,152,'1','end') + card(417,254,'1..*','end');
+  b += noise('c2',432,150,N.c2[0]) + noise('c2',432,252,N.c2[1]) + noise('c2',432,202,N.c2[2]) + noise('c2',418,202,'«FK»','end');
+  b += card('c2',417,152,'1','end') + card('c2',417,254,'1..*','end');
   // c3 horizontal y=314
-  b += noise(176,306,N.c3[0]) + noise(344,306,N.c3[1],'end') + noise(260,290,N.c3[2],'middle') + noise(260,348,'«FK»','middle');
-  b += card(178,332,'1') + card(342,332,'0..*','end');
-  b += table(20,30,150,...T[0]) + table(350,30,150,...T[1]) + table(20,262,150,...T[2]) + table(350,262,150,...T[3]);
+  b += noise('c3',176,306,N.c3[0]) + noise('c3',344,306,N.c3[1],'end') + noise('c3',260,290,N.c3[2],'middle') + noise('c3',260,348,'«FK»','middle');
+  b += card('c3',178,332,'1') + card('c3',342,332,'0..*','end');
+  const pos = [[20,30],[350,30],[20,262],[350,262]];
+  pos.forEach(([x,y],i) => { const sel = o.sel && o.sel.includes(i); if (sel) b += r(x-6,y-6,162,116,{rx:10,s:C.teal,sw:2,d:'6 4'}); b += table(x,y,150,...T[i],{sel}); });
   return b;
+}
+
+// ---------- one illustration per command: where to right-click -> result ----------
+function scope(kind) {
+  const W=1240, H=520;
+  const D = {
+    diagram: { title:'Clic destro sullo sfondo', sub:'in uno spazio vuoto, lontano da tabelle e linee', where:'lo sfondo del diagramma', cmd:'Pulisci diagramma', res:'tutte le relazioni del diagramma',
+      before:{st:{c1:'dirty',c2:'dirty',c3:'dirty'}}, after:{st:{c1:'clean',c2:'clean',c3:'clean'},tealLines:true}, cur:[245,205], ripple:true, n:[3,0] },
+    link: { title:'Clic destro sulla relazione', sub:'la linea che vuoi pulire', where:'una relazione', cmd:'Pulisci relazione', res:'solo quella relazione',
+      before:{st:{c1:'dirty',c2:'dirty',c3:'dirty'},hl:'c1'}, after:{st:{c1:'clean',c2:'dirty',c3:'dirty'},tealLines:true}, cur:[300,86], n:[1,2] },
+    tables: { title:'Seleziona le tabelle, poi clic destro', sub:'Ctrl+clic o riquadro, poi clic destro su una di esse', where:'una delle tabelle selezionate', cmd:'Pulisci relazioni tabelle', res:'le relazioni di Cliente e Ordine',
+      before:{st:{c1:'dirty',c2:'dirty',c3:'dirty'},sel:[0,1]}, after:{st:{c1:'clean',c2:'clean',c3:'dirty'},tealLines:true}, cur:[440,95], n:[2,1] },
+  }[kind];
+  let b = shadow + r(0,0,W,H,{rx:18,f:C.bg});
+  const head = (x,n,title,sub) => stepNum(x+40,56,n) + t(x+66,54,title,{s:17,w:700}) + t(x+66,75,sub,{s:13.5,f:C.slate}) + l(x+24,96,x+566,96,{s:C.border,sw:1});
+  const panel = x => r(x,20,590,480,{rx:14,f:'#fff',s:C.border});
+  b += panel(20) + panel(630);
+  b += `<circle cx="620" cy="270" r="22" fill="${C.teal}" filter="url(#sh)"/><path d="M610 270h18m-7-7 7 7-7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const pill = (x,y,w,txt) => r(x,y,w,34,{rx:8,f:C.tealL}) + t(x+16,y+22,txt,{s:13.5,w:700,f:C.tealD});
+  const legend = (x,y,clean,kept) => `<circle cx="${x+8}" cy="${y+12}" r="6" fill="${C.teal}"/>` + t(x+22,y+17,`Pulite: ${clean}`,{s:13.5,w:600}) +
+    `<circle cx="${x+128}" cy="${y+12}" r="6" fill="${C.rose}"/>` + t(x+142,y+17,`Non toccate: ${kept}`,{s:13.5,w:600});
+  if (kind == 'package') {
+    b += head(20,'1','Clic destro sul pacchetto','nel Project Browser');
+    const x = 70, y = 130;
+    const folder = (fx,fy,name,bold) => `<path d="M${fx} ${fy+4} a4 4 0 0 1 4 -4 h9 l4 4 h13 a4 4 0 0 1 4 4 v15 a4 4 0 0 1 -4 4 h-26 a4 4 0 0 1 -4 -4 z" fill="#fbbf24"/>${t(fx+44,fy+18,name,{s:16,w:bold?700:400,f:C.ink})}`;
+    const diag = (dx,dy,name) => `${r(dx,dy,26,22,{rx:4,f:'#fff',s:C.line,sw:1.4})}${r(dx+4,dy+4,8,5,{f:C.line})}${r(dx+14,dy+13,8,5,{f:C.line})}${t(dx+40,dy+17,name,{s:15,f:C.ink})}`;
+    const br = (x1,y1,x2,y2) => l(x1,y1,x1,y2,{s:'#cbd5e1',sw:1.4}) + l(x1,y2,x2,y2,{s:'#cbd5e1',sw:1.4});
+    b += r(x-14,y-10,470,300,{rx:10,f:C.bg});
+    b += folder(x,y,'Modello',false);
+    b += br(x+16,y+28,x+40,y+58) + r(x+34,y+42,300,36,{rx:7,f:C.tealL,s:C.teal,sw:1.5}) + folder(x+44,y+48,'Ordini',true) + cursor(x+170,y+64);
+    b += br(x+60,y+76,x+84,y+108) + diag(x+88,y+97,'Schema logico');
+    b += br(x+60,y+108,x+84,y+148) + diag(x+88,y+137,'Schema fisico');
+    b += br(x+60,y+148,x+84,y+188) + folder(x+88,y+176,'Archivio',false);
+    b += br(x+104,y+204,x+128,y+234) + diag(x+132,y+223,'Versione 1');
+    b += pill(44,452,('Specialize › Scripts › Pulisci pacchetto').length*7.8+32,'Specialize › Scripts › Pulisci pacchetto');
+    b += head(630,'2','Risultato','ogni diagramma del pacchetto e dei sotto-pacchetti');
+    const thumbs = [['Schema logico',650,118],['Schema fisico',940,118],['Archivio / Versione 1',795,276]];
+    thumbs.forEach(([name,tx,ty]) => {
+      b += r(tx,ty,270,148,{rx:10,f:C.bg,s:C.border}) + g(tx+15,ty+12,`<g transform="scale(0.72)">${mini({links:['clean','clean','clean']})}</g>`);
+      b += `<circle cx="${tx+246}" cy="${ty+24}" r="11" fill="${C.teal}"/><path d="M${tx+240.5} ${ty+24}l3.5 3.5 6-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      b += t(tx+135,ty+140,name,{s:13,w:600,a:'middle',f:C.slate});
+    });
+    b += legend(654,460,'3 diagrammi','0').replace('Pulite: 3 diagrammi','Diagrammi puliti: 3').replace(/<circle cx="782"[^>]*\/>.*$/,'');
+    return svg(W,H,b,'Pulisci pacchetto: clic destro su un pacchetto, vengono puliti tutti i suoi diagrammi');
+  }
+  b += head(20,'1',D.title,D.sub);
+  b += g(52,104,`<g transform="scale(0.92)">${er(D.before,'it')}</g>`);
+  const [cx,cy] = [52+D.cur[0]*0.92, 104+D.cur[1]*0.92];
+  if (D.ripple) b += `<circle cx="${cx}" cy="${cy}" r="18" fill="${C.teal}" opacity="0.15"/><circle cx="${cx}" cy="${cy}" r="9" fill="${C.teal}" opacity="0.3"/>`;
+  b += cursor(cx,cy);
+  b += pill(44,452,('Specialize › Scripts › '+D.cmd).length*7.8+32,'Specialize › Scripts › '+D.cmd);
+  b += head(630,'2','Risultato','pulisce '+D.res);
+  b += g(662,104,`<g transform="scale(0.92)">${er(D.after,'it')}</g>`);
+  b += legend(654,460,D.n[0],D.n[1]);
+  return svg(W,H,b,`${D.cmd}: clic destro su ${D.where}; pulisce ${D.res}`);
 }
 
 // ---------- before / after ----------
@@ -268,3 +330,4 @@ fs.writeFileSync(out+'/before-after.en.svg', beforeAfter('en'));
 fs.writeFileSync(out+'/come-si-usa.svg', howTo());
 fs.writeFileSync(out+'/comandi.svg', commands());
 fs.writeFileSync(out+'/installazione.svg', install());
+for (const k of ['diagram','link','tables','package']) fs.writeFileSync(out+'/comando-'+{diagram:'diagramma',link:'relazione',tables:'tabelle',package:'pacchetto'}[k]+'.svg', scope(k));
