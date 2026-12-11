@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   release:
-    name: Publish script and EA import file
+    name: Publish scripts and EA import file
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,4 +32,4 @@ jobs:
         run: >
           gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag --generate-notes
           --title "${GITHUB_REF_NAME}"
-          dist/ea-cardinality-cleaner.xml scripts/pulisci-diagramma.js
+          dist/ea-cardinality-cleaner.xml scripts/pulisci-diagramma.js dist/annulla-pulizia.js

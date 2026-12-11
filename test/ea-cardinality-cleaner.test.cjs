@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, '../scripts/pulisci-diagramma.js'), 'utf8');
+const { undoVariant } = require('../tools/build-ea-import.cjs');
+const undoSource = undoVariant(source);
 const geometry = 'SX=17;SY=-5;EDGE=3;$LLB=CX=10:HDN=1:CLR=-1;LRB=HDN=1;LLT=HDN=0;LRT=;LMT=HDN=0:OX=55;LMB=;IRHS=;ILHS=;';
 const labels = ['LLB','LRB','LLT','LRT','LMT','LMB','IRHS','ILHS'];
 function row(id, hidden=false, ends=[100+id,200+id]) {
@@ -23,7 +25,26 @@ function collection(items) { return {Count:items.length,GetAt:i=>items[i]}; }
 function eaPackage(name, diagrams=[], packages=[]) {
     return {Name:name,Diagrams:collection(diagrams.map(([id,n])=>({DiagramID:id,Name:n}))),Packages:collection(packages)};
 }
-function execute(s) {
+// Connector tagged values as EA stores them: a new tag exists once Update() succeeds.
+function tagged(s,id) {
+    s.tags=s.tags||{};const list=s.tags[id]=s.tags[id]||[];
+    const view=list.slice();
+    return {
+        get Count() {return view.length;},
+        GetAt:i=>view[i],
+        AddNew(name) {
+            const tag={Name:name,Value:'',GetLastError:()=> 'tag locked',
+                Update() {if(s.failTags)return false;if(!list.includes(tag)){list.push(tag);view.push(tag);}s.tagUpdates=(s.tagUpdates||0)+1;return true;}};
+            return tag;
+        },
+        DeleteAt(i) {if(s.failTagDelete)throw Error('tag delete failed');list.splice(list.indexOf(view[i]),1);},
+        Refresh() {view.splice(0,view.length,...list);}
+    };
+}
+function backups(s,diagram=7) {
+    return Object.entries(s.tags||{}).flatMap(([id,list])=>list.filter(t=>t.Name==='CardinalityCleaner:'+diagram).map(t=>[Number(id),t.Value]));
+}
+function execute(s, undo=false) {
     const store=id=>id===7?s:s.extra&&s.extra[id];
     function diagram(id) {
         const d=store(id);
@@ -69,7 +90,7 @@ function execute(s) {
                 return s.missingAfterSave?null:diagram(id);},
             GetConnectorByID(id) {
                 s.connectorReads++;const r=allRows().find(x=>x.id===id);
-                return r?Object.freeze({ConnectorID:id,ClientID:r.client,SupplierID:r.supplier}):null;
+                return r?Object.freeze({ConnectorID:id,ClientID:r.client,SupplierID:r.supplier,TaggedValues:tagged(s,id)}):null;
             },
             ReloadDiagram(id) {s.calls.push('reload:'+id);s.reloads++;if(s.failReload)throw Error('refresh failed');}
         },
@@ -77,7 +98,7 @@ function execute(s) {
             Input() {s.input++;throw Error('No input allowed');},Prompt() {s.dialogs++;throw Error('No dialogs allowed');}},
         ActiveXObject() {s.files++;throw Error('No file or shell COM access allowed');}
     };
-    vm.runInNewContext(source,context);
+    vm.runInNewContext(undo?undoSource:source,context);
     assert.equal(s.input,0);assert.equal(s.dialogs,0);assert.equal(s.files,0);
 }
 function assertClean(r) {
@@ -173,7 +194,7 @@ test('Link group: the right-clicked relationship is the only one cleaned',()=>{
     const s=fixture([row(1),row(2),row(3)],'Other=1;');s.contextType=OT_CONNECTOR;s.contextObject={ConnectorID:2};
     s.selectedElements=[101];execute(s);
     assert.equal(s.rows[0].geometry,geometry);assertClean(s.rows[1]);assert.equal(s.rows[2].geometry,geometry);
-    assert.equal(s.linkUpdates,1);assert.equal(s.connectorReads,0);
+    assert.equal(s.linkUpdates,1);assert.deepEqual(backups(s).map(b=>b[0]),[2]);
     assert.match(s.outputs.at(-1),/Ambito: relazione selezionata\. Aggiornate: 1/);
 });
 test('Element group: relationships touching any selected table, either end',()=>{
@@ -229,6 +250,80 @@ test('Package group: one failing diagram does not stop the others',()=>{
 test('Empty package reports it without changes',()=>{
     const s=fixture();s.contextType=OT_PACKAGE;s.contextObject=eaPackage('Vuoto');execute(s);
     assert.equal(s.linkUpdates,0);assert.match(s.outputs.at(-1),/Nessun diagramma nel pacchetto Vuoto/);
+});
+// ---- Annulla pulizia ----
+const pristine=s=>JSON.stringify([...s.rows,...Object.values(s.extra||{}).flatMap(d=>d.rows)].map(r=>[r.geometry,r.style]));
+test('Undo restores labels, styles and the diagram-wide suppression exactly, then removes the backups',()=>{
+    const s=fixture([row(1),row(2),row(3,true)]);s.rows[1].geometry='SX=1;LLB=HDN=1;';s.rows[1].style='Mode=3;';
+    const before=pristine(s);const style=s.style;
+    execute(s);assert.equal(backups(s).length,2);assert.match(s.style,/SuppConnectorLabels=0/);
+    s.rows[0].geometry=s.rows[0].geometry.replace('SX=17','SX=40'); // the user moves a line after cleaning
+    execute(s,true);
+    assert.equal(s.rows[0].geometry,geometry.replace('SX=17','SX=40'));assert.equal(s.rows[0].style,'Mode=3;Color=16;HideLabels=1;');
+    assert.equal(s.rows[1].geometry,'SX=1;LLB=HDN=1;');assert.equal(s.rows[1].style,'Mode=3;');
+    assert.equal(s.style,style);assert.equal(backups(s).length,0);assert.equal(s.reloads,2);
+    assert.match(s.outputs.at(-1),/Ambito: tutto il diagramma\. Ripristinate: 2; senza pulizia da annullare: 1; errori: 0/);
+    s.rows[0].geometry=geometry;assert.equal(pristine(s),before);
+});
+test('A second cleaning keeps the backup from before the first one',()=>{
+    const s=fixture([row(1)],'');execute(s);
+    s.rows[0].geometry=s.rows[0].geometry.replace('LLT=HDN=1','LLT=HDN=0');execute(s); // a label shown again by hand
+    assert.equal(backups(s).length,1);execute(s,true);assert.equal(s.rows[0].geometry,geometry);
+});
+test('Undo without a previous cleaning changes nothing',()=>{
+    const s=fixture();execute(s,true);
+    assert.equal(s.linkUpdates,0);assert.equal(s.diagramUpdates,0);assert.equal(s.reloads,0);
+    assert.match(s.outputs.at(-1),/Ripristinate: 0; senza pulizia da annullare: 2/);
+});
+test('Undo of one relationship leaves the others cleaned and the other diagrams untouched',()=>{
+    const s=fixture([row(1),row(2)],'');s.extra={9:{rows:[row(21)],style:''}};
+    s.contextType=OT_PACKAGE;s.contextObject=eaPackage('Dominio',[[7,'Tabelle'],[9,'Ordini']]);execute(s);
+    assert.equal(backups(s,9).length,1);
+    s.contextType=OT_CONNECTOR;s.contextObject={ConnectorID:2};execute(s,true);
+    assertClean(s.rows[0]);assert.equal(s.rows[1].geometry,geometry);assertClean(s.extra[9].rows[0]);
+    assert.deepEqual(backups(s).map(b=>b[0]),[1]);assert.equal(backups(s,9).length,1);
+    assert.match(s.outputs.at(-1),/Ambito: relazione selezionata\. Ripristinate: 1/);
+});
+test('The same connector in two diagrams keeps one backup per diagram',()=>{
+    const s=fixture([row(1)],'');s.extra={9:{rows:[{...row(1)}],style:''}};
+    s.contextType=OT_PACKAGE;s.contextObject=eaPackage('Dominio',[[7,'Tabelle'],[9,'Ordini']]);execute(s);
+    assert.equal(backups(s).length,1);assert.equal(backups(s,9).length,1);
+    s.contextType=OT_DIAGRAM;s.contextObject={DiagramID:9,Name:'Ordini'};execute(s,true);
+    assertClean(s.rows[0]);assert.equal(s.extra[9].rows[0].geometry,geometry);assert.equal(backups(s,9).length,0);
+});
+test('Package undo restores every diagram in the package and its sub-packages',()=>{
+    const s=fixture([row(1)]);s.extra={11:{rows:[row(31)],style:'SuppConnectorLabels=1;'}};
+    s.contextType=OT_PACKAGE;s.contextObject=eaPackage('Dominio',[[7,'Tabelle']],[eaPackage('Sotto',[[11,'Clienti']])]);
+    const before=pristine(s);execute(s);execute(s,true);
+    assert.equal(pristine(s),before);assert.match(s.style,/SuppConnectorLabels=1/);assert.match(s.extra[11].style,/SuppConnectorLabels=1/);
+    assert.match(s.outputs.at(-1),/Ambito: pacchetto Dominio \(2 diagrammi\)\. Ripristinate: 2/);
+});
+test('Partial undo of a diagram that hid every label keeps the diagram setting and says how to restore it',()=>{
+    const s=fixture();execute(s);
+    s.contextType=OT_CONNECTOR;s.contextObject={ConnectorID:1};execute(s,true);
+    assert.equal(s.rows[0].geometry,geometry);assert.match(s.style,/SuppConnectorLabels=0/);
+    assert.match(s.outputs.join('\n'),/Annulla pulizia diagramma/);
+});
+test('A relationship whose backup cannot be saved is not cleaned',()=>{
+    const s=fixture([row(1),row(2)],'');s.failTags=true;execute(s);
+    assert.equal(s.linkUpdates,0);assert.equal(s.rows[0].geometry,geometry);
+    assert.match(s.outputs.at(-1),/Aggiornate: 0;.*errori: 2/);
+});
+test('Without any backup the diagram-wide suppression is not lifted',()=>{
+    const s=fixture();s.failTags=true;execute(s);
+    assert.equal(s.diagramUpdates,0);assert.match(s.style,/SuppConnectorLabels=1/);assert.equal(s.reloads,0);
+    assert.match(s.outputs.join('\n'),/impossibile salvare le etichette originali/);
+});
+test('Already clean relationships under a diagram-wide suppression still record it for undo',()=>{
+    const s=fixture([row(1)],'');execute(s);
+    s.tags={};s.style='SuppConnectorLabels=1;';execute(s); // labels clean, then hidden in bulk by hand
+    assert.match(s.style,/SuppConnectorLabels=0/);assert.equal(backups(s).length,1);
+    execute(s,true);assert.match(s.style,/SuppConnectorLabels=1/);assertClean(s.rows[0]);
+});
+test('A failed restore keeps the backup for a later attempt',()=>{
+    const s=fixture([row(1),row(2)],'');execute(s);s.failIds.add(1);execute(s,true);
+    assertClean(s.rows[0]);assert.equal(s.rows[1].geometry,geometry);assert.deepEqual(backups(s).map(b=>b[0]),[1]);
+    s.failIds.clear();execute(s,true);assert.equal(s.rows[0].geometry,geometry);assert.equal(backups(s).length,0);
 });
 test('Script source stays within JScript (ES3) syntax',()=>{
     for(const [pattern,name] of [[/\b(let|const|class)\s/,'let/const/class'],[/=>/,'arrow function'],[/`/,'template literal'],

@@ -36,6 +36,14 @@ Con **Pulisci pacchetto**, un diagramma che dà errore viene saltato e gli altri
 
 Solo la visualizzazione delle etichette nei diagrammi dell'ambito scelto. I valori delle cardinalità, le relazioni nascoste, le posizioni delle linee e gli altri stili vengono conservati.
 
-Lo script salva il diagramma prima di modificare le etichette. Si avvia quando lo esegui e non offre un annullamento automatico.
+Lo script salva il diagramma prima di modificare le etichette e si avvia solo quando lo esegui. Per ogni relazione che modifica aggiunge alla relazione un Tagged Value `CardinalityCleaner:<numero del diagramma>` con le impostazioni originali delle etichette: serve ai comandi **Annulla pulizia**, che lo cancellano dopo aver rimesso le etichette.
+
+## Annulla pulizia non rimette le etichette
+
+Ctrl+Z non annulla le modifiche degli script: usa il comando **Annulla pulizia** dello stesso gruppo, con clic destro nello stesso punto in cui avevi pulito.
+
+Se **Script Output** dice "senza pulizia da annullare", quella relazione non ha annotazioni: è stata pulita con una versione precedente alla 0.5, l'annullamento è già stato fatto, o il Tagged Value è stato cancellato. In quel caso le etichette vanno rimesse a mano.
+
+Se avevi pulito tutto il diagramma e annulli una sola relazione, l'impostazione generale che nascondeva le etichette in tutto il diagramma resta tolta. Per rimetterla usa **Annulla pulizia diagramma**.
 
 [Dettagli tecnici](development.md)
