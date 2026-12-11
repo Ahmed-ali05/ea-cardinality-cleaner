@@ -58,7 +58,7 @@ In **Specialize → Tools → Script Library** compaiono i quattro gruppi `Cardi
 
 **Aggiornare:** importa allo stesso modo il file della nuova versione; sostituisce gli script esistenti. La versione installata compare in ogni riga di **Script Output**.
 
-**Aggiornamento automatico (facoltativo):** se usi la scheda **Shared File** invece di **Import File** e scegli un file in una cartella condivisa (per esempio quella del corso), EA lo reimporta da solo quando il file cambia.
+**Aggiornamento automatico (facoltativo):** se usi la scheda **Shared File** invece di **Import File** e scegli un file in una cartella condivisa (per esempio una cartella di rete), EA lo reimporta da solo quando il file cambia.
 
 Se avevi già creato a mano il gruppo `Tabelle` con la versione 0.3, eliminalo dopo l'import, così non vedi il comando due volte.
 
