@@ -119,4 +119,4 @@ Non trovi il comando, alcune relazioni non cambiano o l'import non mostra Automa
 
 ---
 
-<sub>Le immagini di questa pagina sono illustrazioni, non screenshot di Enterprise Architect. I test automatici usano un ambiente EA simulato; la pulizia dell'intero diagramma è stata usata in Enterprise Architect, mentre i comandi per relazione, tabelle e pacchetto vanno ancora verificati dal vivo. · [Licenza MIT](LICENSE)</sub>
+<sub>Le immagini di questa pagina sono illustrazioni, non screenshot di Enterprise Architect. I test automatici usano un ambiente EA simulato; la pulizia dell'intero diagramma è stata usata in Enterprise Architect, mentre i comandi per diagramma, relazione e pacchetto e l'import del file XML sono stati provati in Enterprise Architect. · [Licenza MIT](LICENSE)</sub>

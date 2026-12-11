@@ -54,6 +54,6 @@ If you created the `Tables` group by hand for 0.3, delete it after importing so 
 
 The script saves the diagram before modifying label visibility. Cardinality values are unchanged. There is no automatic undo.
 
-Automated tests use simulated EA. Whole-diagram cleaning has been used in Enterprise Architect; the relationship, table and package commands still need a live check.
+Automated tests use simulated EA. The diagram, relationship and package commands and the XML import have been used in Enterprise Architect.
 
 [Technical details](development.md) · [MIT license](../LICENSE)

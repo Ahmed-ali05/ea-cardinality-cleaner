@@ -50,11 +50,11 @@ npm run build
 
 ## Release
 
-Bump the version in `package.json` and in the script header and `VERSION` (a test checks they match), merge, then push a tag `vX.Y.Z`. The Release workflow tests, builds and publishes the XML and the script; README links use `releases/latest`.
+Bump the version in `package.json` and in the script header and `VERSION` (a test checks they match), merge, then create the tag `vX.Y.Z` (with `git push` or from GitHub's new release page). The Release workflow tests, builds and attaches the XML and the script, creating the release if it does not exist yet. To attach them to an existing tag, run the workflow by hand with that tag; README links use `releases/latest`.
 
 Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover the four scopes, package recursion and partial failures, and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
 
-For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Whole-diagram cleaning has been used in EA; the relationship, table and package commands still need live validation.
+For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Diagram, relationship and package commands and the XML import have been validated in EA; the table (Element group) command still needs a live check.
 
 ## References
 
