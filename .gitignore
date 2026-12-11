@@ -9,3 +9,16 @@ coverage/
 *.feap
 *.previous
 dist/
+
+# Local tools and editors
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Local environment
+.env
+.env.*
