@@ -34,6 +34,10 @@ Reload the diagram once after attempted changes, including failed writes that ma
 
 `Session.Output` is the only feedback channel. It reports counts and at most five error details; logging failure does not abort cleanup. The script does not call `Session.Input`, `Session.Prompt`, or `ActiveXObject`.
 
+## README images
+
+The SVG illustrations in `docs/images/` are drawn by `tools/build-readme-images.cjs` (`npm run images`). They are drawings, not EA screenshots: edit the generator and rerun it instead of editing the SVG files.
+
 ## Checks
 
 Node.js 22 or later is required only for development. There are no third-party dependencies.
