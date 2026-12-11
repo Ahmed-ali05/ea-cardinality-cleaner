@@ -11,7 +11,8 @@
   "scripts": {
     "check": "node --check scripts/pulisci-diagramma.js",
     "test": "node --test test/ea-cardinality-cleaner.test.cjs test/ea-import.test.cjs",
-    "build": "node tools/build-ea-import.cjs"
+    "build": "node tools/build-ea-import.cjs",
+    "images": "node tools/build-readme-images.cjs"
   },
   "repository": {
     "type": "git",

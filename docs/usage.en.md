@@ -1,6 +1,14 @@
-# EA Cardinality Cleaner
+<p align="center">
+  <img src="images/banner.en.svg" alt="EA Cardinality Cleaner: readable ER diagrams in one click" width="100%">
+</p>
 
 Hide table relationship labels in Enterprise Architect while keeping cardinalities visible.
+
+<p align="center">
+  <img src="images/before-after.en.svg" alt="Left: an ER diagram with names, roles and stereotypes on every relationship. Right: the same diagram showing only the cardinalities 1, 0..* and 1..*" width="100%">
+</p>
+
+<sub>Illustrations, not Enterprise Architect screenshots.</sub>
 
 **[Download the installer file](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)** · [Italiano](../README.md)
 
