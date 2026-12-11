@@ -1,6 +1,6 @@
 # Development
 
-The only installable file is `scripts/pulisci-diagramma.js`. It runs directly inside EA's JScript engine with `Repository` and `Session`. The file is edited and used directly; it requires no runtime dependencies.
+The only source file is `scripts/pulisci-diagramma.js`. It runs directly inside EA's JScript engine with `Repository` and `Session` and requires no runtime dependencies. `npm run build` wraps it into `dist/ea-cardinality-cleaner.xml`, an EA reference data file (`t_script`, "Automation Scripts") that creates the four groups (`DIAGRAM`, `CONTEXTLINK`, `CONTEXTELEMENT`, `CONTEXTPACKAGE`) with fixed GUIDs, so a re-import replaces them.
 
 ## Visibility
 
@@ -12,9 +12,23 @@ The only installable file is `scripts/pulisci-diagramma.js`. It runs directly in
 
 The parser handles both `LLB=` and `$LLB=` and preserves other geometry fields. Cardinality positions follow [Sparx staff guidance](https://sparxsystems.com/forums/smf/index.php?topic=17431.0). EA does not fully document this serialization; custom notations can behave differently.
 
+## Scope
+
+The same file is pasted into Diagram, Link, Element and Package script groups. `Repository.GetContextItemType()` and `GetContextObject()` pick the scope from the right-clicked item:
+
+| Context | Scope |
+| --- | --- |
+| `otConnector` (7) | that connector only |
+| `otElement` (4) | links whose model connector (`Repository.GetConnectorByID`, read only) has `ClientID` or `SupplierID` among `Diagram.SelectedObjects` plus the context element |
+| `otPackage` (5) | every diagram of the package, recursively, each as a whole diagram |
+| `otDiagram` (8) | that diagram, even when closed (Project Browser) |
+| other or unreadable | the open diagram |
+
+`Diagram.SelectedConnector` is not used: EA exposes at most one selected connector, and the Link group context already names it. A partial scope never lifts `SuppConnectorLabels`, because that would reveal labels outside it; it reports and skips instead. Only the open diagram is saved before and reloaded after cleaning.
+
 ## Execution
 
-Save the open diagram and read it again before changing label visibility. Iterate visible instances independently, skip unchanged links, and catch per-link read/update errors so later links are still processed. No model connector objects or cardinality values are changed.
+Save the diagram if it is the open one, and read it again before changing label visibility. Iterate visible instances independently, skip unchanged links, and catch per-link read/update errors so later links are still processed. Model connectors are only read for scope; no connector objects or cardinality values are changed.
 
 Reload the diagram once after attempted changes, including failed writes that may leave modified COM objects in memory. A no-op run does not issue `Update()` or reload. Do not change global UI settings.
 
@@ -27,11 +41,16 @@ Node.js 22 or later is required only for development. There are no third-party d
 ```sh
 npm run check
 npm test
+npm run build
 ```
 
-Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They do not prove COM behavior or actual EA performance.
+## Release
 
-For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Live validation is still pending.
+Bump the version in `package.json` and in the script header and `VERSION` (a test checks they match), merge, then push a tag `vX.Y.Z`. The Release workflow tests, builds and publishes the XML and the script; README links use `releases/latest`.
+
+Tests execute the exact standalone source in a mocked EA environment. They cover visibility, hidden links, unchanged geometry/styles, repeated runs, partial failures, save/reload failures, no modal UI or file access, and a larger diagram. They also cover the four scopes, package recursion and partial failures, and an ES3 syntax guard for the JScript source. They do not prove COM behavior or actual EA performance.
+
+For live validation, use a disposable standard database diagram. Verify both cardinalities, line positions, hidden links, a repeated run, and diagnostic output on a locked diagram. Record EA edition, version, and build. Whole-diagram cleaning has been used in EA; the relationship, table and package commands still need live validation.
 
 ## References
 
