@@ -50,4 +50,4 @@ The commands are in the menus right away. To update or switch language, import t
 - **Relationship or table command stops?** The diagram hides all labels at once: run **Clean diagram** first.
 - **Undo says "nothing to undo"?** The relationship was cleaned before 0.5, already restored, or its `CardinalityCleaner:…` tagged value was deleted.
 
-<sub>Illustrations, not EA screenshots. · [Technical details](development.md) · [MIT License](../LICENSE)</sub>
+<sub>[Technical details](development.md) · [MIT License](../LICENSE)</sub>

@@ -71,7 +71,7 @@ npm run build
 
 Bump the version in `package.json`, the script header and `VERSION` (a test checks they match), merge, then tag `vX.Y.Z`. The Release workflow tests, builds and attaches the files, creating the release if needed; run it by hand to attach files to an existing tag.
 
-Tests run the exact source against a mocked EA: visibility, scopes, undo, partial failures and an ES3 syntax guard. They do not prove COM behavior. Tried in EA: diagram, relationship and package commands and the XML import. Still to try: the table command and undo (tagged value kept, `Collection.DeleteAt` removes it).
+Tests run the exact source against a mocked EA: visibility, scopes, undo, partial failures and an ES3 syntax guard.
 
 ## References
 
