@@ -10,15 +10,93 @@
 // Undo: before changing a relationship, the original label settings are kept in a tagged value
 // of its connector (one per diagram). The "Annulla pulizia" commands are this same file with
 // UNDO = true (npm run build writes it to dist/annulla-pulizia.js); they restore those settings.
+// Messages: LANG picks the Script Output language ("it" or "en"); the build makes one variant per language.
 
 (function()
 {
     var UNDO = false;
+    var LANG = "it";
     var VERSION = "0.5.0";
     var LABELS = ["LLB", "LRB", "LLT", "LRT", "LMT", "LMB", "IRHS", "ILHS"];
     var FLAGS = ["0", "0", "1", "1", "1", "1", "1", "1"];
     var OT_ELEMENT = 4, OT_PACKAGE = 5, OT_CONNECTOR = 7, OT_DIAGRAM = 8;
     var BACKUP_TAG = "CardinalityCleaner:";
+
+    var TEXT = {
+        it: {
+            noConnector: "connettore {0} non trovato",
+            backupUnreadable: "copia delle etichette originali non leggibile",
+            backupNotSaved: "copia delle etichette originali non salvata: {0}",
+            suppressedPartial: "{0}: le etichette sono nascoste in tutto il diagramma. Esegui prima la pulizia " +
+                "dell'intero diagramma. Nessuna etichetta modificata.",
+            link: "{0}, relazione {1}: {2}",
+            diagramLocked: "Diagramma non aggiornabile: {0}",
+            backupFailed: "{0}: impossibile salvare le etichette originali. Nessuna etichetta modificata.",
+            partialUndo: "{0}: le etichette erano nascoste in tutto il diagramma. Per nasconderle di nuovo " +
+                "usa Annulla pulizia diagramma.",
+            diagramSetting: "{0}, impostazione generale del diagramma: {1}",
+            missingDiagram: "Il diagramma {0} non e' disponibile. Nessuna etichetta modificata.",
+            readLink: "{0}, lettura relazione {1}: {2}",
+            refresh: "{0}, aggiornamento vista: {1}",
+            packageDiagram: "Pacchetto {0}, diagramma {1}: {2}",
+            subPackage: "Pacchetto {0}, sotto-pacchetto {1}: {2}",
+            summaryClean: "Ambito: {0}. Aggiornate: {1}; gia' corrette: {2}; errori: {3}.",
+            summaryUndo: "Ambito: {0}. Ripristinate: {1}; senza pulizia da annullare: {2}; errori: {3}.",
+            details: " Mostrati i primi {0} dettagli.",
+            emptyPackage: "Nessun diagramma nel pacchetto {0}.",
+            scopePackage: "pacchetto {0} ({1} diagrammi)",
+            scopeDiagram: "tutto il diagramma",
+            scopeLink: "relazione selezionata",
+            scopeTable: "relazioni della tabella selezionata",
+            scopeTables: "relazioni delle {0} tabelle selezionate",
+            noDiagram: "Apri un diagramma e riesegui il comando.",
+            unreadable: "Nessuna relazione leggibile. Errori: {0}.",
+            nothingToUndo: "Nessuna relazione da ripristinare ({0}).",
+            nothingToClean: "Nessuna relazione visibile da pulire ({0}).",
+            stoppedUndo: "Annullamento interrotto: {0}",
+            stoppedClean: "Pulizia interrotta: {0}"
+        },
+        en: {
+            noConnector: "connector {0} not found",
+            backupUnreadable: "copy of the original labels unreadable",
+            backupNotSaved: "copy of the original labels not saved: {0}",
+            suppressedPartial: "{0}: labels are hidden for the whole diagram. Clean the whole diagram first. " +
+                "No labels changed.",
+            link: "{0}, relationship {1}: {2}",
+            diagramLocked: "Diagram cannot be updated: {0}",
+            backupFailed: "{0}: the original labels could not be saved. No labels changed.",
+            partialUndo: "{0}: labels were hidden for the whole diagram. To hide them again, " +
+                "use Undo diagram cleaning.",
+            diagramSetting: "{0}, diagram-wide setting: {1}",
+            missingDiagram: "Diagram {0} is not available. No labels changed.",
+            readLink: "{0}, reading relationship {1}: {2}",
+            refresh: "{0}, refreshing the view: {1}",
+            packageDiagram: "Package {0}, diagram {1}: {2}",
+            subPackage: "Package {0}, sub-package {1}: {2}",
+            summaryClean: "Scope: {0}. Updated: {1}; already clean: {2}; errors: {3}.",
+            summaryUndo: "Scope: {0}. Restored: {1}; nothing to undo: {2}; errors: {3}.",
+            details: " Showing the first {0} details.",
+            emptyPackage: "No diagrams in package {0}.",
+            scopePackage: "package {0} ({1} diagrams)",
+            scopeDiagram: "whole diagram",
+            scopeLink: "selected relationship",
+            scopeTable: "relationships of the selected table",
+            scopeTables: "relationships of the {0} selected tables",
+            noDiagram: "Open a diagram and run the command again.",
+            unreadable: "No readable relationships. Errors: {0}.",
+            nothingToUndo: "No relationships to restore ({0}).",
+            nothingToClean: "No visible relationships to clean ({0}).",
+            stoppedUndo: "Undo stopped: {0}",
+            stoppedClean: "Cleaning stopped: {0}"
+        }
+    };
+
+    // msg("link", name, 2, detail): the message in LANG with {0}, {1}... filled in.
+    function msg(key)
+    {
+        var args = arguments;
+        return (TEXT[LANG] || TEXT.it)[key].replace(/\{(\d)\}/g, function(match, n) { return String(args[Number(n) + 1]); });
+    }
 
     var totals = { updated: 0, unchanged: 0, errors: 0, details: 0, diagrams: 0 };
 
@@ -179,7 +257,7 @@
     function getConnector(connectorId)
     {
         var connector = Repository.GetConnectorByID(connectorId);
-        if (connector == null) throw new Error("connettore " + connectorId + " non trovato");
+        if (connector == null) throw new Error(msg("noConnector", connectorId));
         return connector;
     }
 
@@ -192,7 +270,7 @@
         if (tag != null)
         {
             var old = parseBackup(tag.Value);
-            if (old == null) throw new Error("copia delle etichette originali non leggibile");
+            if (old == null) throw new Error(msg("backupUnreadable"));
             if (!suppressed || old.S == "1") return;
             tag.Value = String(tag.Value).replace(/;S=[^;]*/, ";S=1"); // Remember the diagram-wide suppression too.
         }
@@ -201,7 +279,7 @@
             tag = connector.TaggedValues.AddNew(tagName, "");
             tag.Value = text;
         }
-        if (!tag.Update()) throw new Error("copia delle etichette originali non salvata: " + tag.GetLastError());
+        if (!tag.Update()) throw new Error(msg("backupNotSaved", tag.GetLastError()));
     }
 
     // ---- Cleaning and restoring one diagram -------------------------------------------------
@@ -213,8 +291,7 @@
         // Lifting the diagram-wide suppression would also reveal labels outside a partial scope.
         if (suppressed && scope.partial)
         {
-            report(name + ": le etichette sono nascoste in tutto il diagramma. Esegui prima " +
-                "la pulizia dell'intero diagramma. Nessuna etichetta modificata.");
+            report(msg("suppressedPartial", name));
             return false;
         }
 
@@ -237,20 +314,20 @@
                 else totals.unchanged++;
                 if (suppressed) suppressionSaved = true;
             }
-            catch (error) { report(name + ", relazione " + (i + 1) + ": " + errorText(error)); }
+            catch (error) { report(msg("link", name, i + 1, errorText(error))); }
         }
 
         if (suppressed && suppressionSaved)
         {
             // A failure here propagates: the caller reloads the diagram and no label is changed.
             diagram.StyleEx = setStyleFlag(diagram.StyleEx, "SuppConnectorLabels", "0");
-            if (!diagram.Update()) throw new Error("Diagramma non aggiornabile: " + diagram.GetLastError());
+            if (!diagram.Update()) throw new Error(msg("diagramLocked", diagram.GetLastError()));
             refresh = true;
         }
         else if (suppressed)
         {
             // Without a copy that records it, the diagram-wide suppression could not be restored.
-            report(name + ": impossibile salvare le etichette originali. Nessuna etichetta modificata.");
+            report(msg("backupFailed", name));
             return false;
         }
         for (var i = 0; i < pending.length; i++)
@@ -265,7 +342,7 @@
                 if (!item.link.Update()) throw new Error(item.link.GetLastError());
                 totals.updated++;
             }
-            catch (error) { report(name + ", relazione " + (item.index + 1) + ": " + errorText(error)); }
+            catch (error) { report(msg("link", name, item.index + 1, errorText(error))); }
         }
         return refresh;
     }
@@ -283,7 +360,7 @@
                 var found = findTag(connector, tagName);
                 if (found == null) { totals.unchanged++; continue; }
                 var backup = parseBackup(found.tag.Value);
-                if (backup == null) throw new Error("copia delle etichette originali non leggibile");
+                if (backup == null) throw new Error(msg("backupUnreadable"));
                 if (backup.S == "1") suppress = true;
 
                 var original = String(link.Geometry || "");
@@ -305,13 +382,12 @@
                 found.tags.Refresh();
                 totals.updated++;
             }
-            catch (error) { report(name + ", relazione " + (i + 1) + ": " + errorText(error)); }
+            catch (error) { report(msg("link", name, i + 1, errorText(error))); }
         }
         if (suppress)
         {
             if (scope.partial)
-                log(name + ": le etichette erano nascoste in tutto il diagramma. Per nasconderle di nuovo " +
-                    "usa Annulla pulizia diagramma.");
+                log(msg("partialUndo", name));
             else if (readStyleFlag(diagram.StyleEx, "SuppConnectorLabels") != "1")
             {
                 refresh = true;
@@ -320,7 +396,7 @@
                     diagram.StyleEx = setStyleFlag(diagram.StyleEx, "SuppConnectorLabels", "1");
                     if (!diagram.Update()) throw new Error(diagram.GetLastError());
                 }
-                catch (error) { report(name + ", impostazione generale del diagramma: " + errorText(error)); }
+                catch (error) { report(msg("diagramSetting", name, errorText(error))); }
             }
         }
         return refresh;
@@ -334,7 +410,7 @@
         if (isOpen) Repository.SaveDiagram(diagramId);
         var diagram = Repository.GetDiagramByID(diagramId);
         if (diagram == null || diagram.DiagramID != diagramId)
-            throw new Error("Il diagramma " + name + " non e' disponibile. Nessuna etichetta modificata.");
+            throw new Error(msg("missingDiagram", name));
         totals.diagrams++;
 
         var targets = [];
@@ -347,7 +423,7 @@
                 // Undo also covers relationships hidden after they were cleaned.
                 if ((UNDO || !item.IsHidden) && scope.matches(item)) targets.push(item);
             }
-            catch (error) { readErrors++; report(name + ", lettura relazione " + (i + 1) + ": " + errorText(error)); }
+            catch (error) { readErrors++; report(msg("readLink", name, i + 1, errorText(error))); }
         }
         if (targets.length == 0) return { empty: true, readErrors: readErrors };
 
@@ -363,7 +439,7 @@
             if (refresh && isOpen)
             {
                 try { Repository.ReloadDiagram(diagramId); }
-                catch (error) { report(name + ", aggiornamento vista: " + errorText(error)); }
+                catch (error) { report(msg("refresh", name, errorText(error))); }
             }
         }
         return { empty: false, readErrors: readErrors };
@@ -374,12 +450,12 @@
         for (var i = 0; i < pkg.Diagrams.Count; i++)
         {
             try { var diagram = pkg.Diagrams.GetAt(i); list.push({ id: diagram.DiagramID, name: diagram.Name }); }
-            catch (error) { report("Pacchetto " + pkg.Name + ", diagramma " + (i + 1) + ": " + errorText(error)); }
+            catch (error) { report(msg("packageDiagram", pkg.Name, i + 1, errorText(error))); }
         }
         for (var i = 0; i < pkg.Packages.Count; i++)
         {
             try { collectDiagrams(pkg.Packages.GetAt(i), list); }
-            catch (error) { report("Pacchetto " + pkg.Name + ", sotto-pacchetto " + (i + 1) + ": " + errorText(error)); }
+            catch (error) { report(msg("subPackage", pkg.Name, i + 1, errorText(error))); }
         }
         return list;
     }
@@ -388,10 +464,8 @@
 
     function summary(scopeText)
     {
-        log("Ambito: " + scopeText + ". " + (UNDO ? "Ripristinate: " + totals.updated + "; senza pulizia da annullare: " :
-            "Aggiornate: " + totals.updated + "; gia' corrette: ") + totals.unchanged +
-            "; errori: " + totals.errors + "." +
-            (totals.errors > totals.details ? " Mostrati i primi " + totals.details + " dettagli." : ""));
+        log(msg(UNDO ? "summaryUndo" : "summaryClean", scopeText, totals.updated, totals.unchanged, totals.errors) +
+            (totals.errors > totals.details ? msg("details", totals.details) : ""));
     }
 
     function main()
@@ -402,32 +476,31 @@
         if (type == OT_PACKAGE && context != null)
         {
             var diagrams = collectDiagrams(context, []);
-            if (diagrams.length == 0) { log("Nessun diagramma nel pacchetto " + context.Name + "."); return; }
+            if (diagrams.length == 0) { log(msg("emptyPackage", context.Name)); return; }
             for (var i = 0; i < diagrams.length; i++)
             {
                 try { processDiagram(diagrams[i].id, wholeDiagram(), diagrams[i].name); }
                 catch (error) { report(diagrams[i].name + ": " + errorText(error)); }
             }
-            summary("pacchetto " + context.Name + " (" + totals.diagrams + " diagrammi)");
+            summary(msg("scopePackage", context.Name, totals.diagrams));
             return;
         }
 
         var current = safe(function() { return Repository.GetCurrentDiagram(); });
         var diagramId = current ? current.DiagramID : 0;
         var scope = wholeDiagram();
-        var scopeText = "tutto il diagramma";
+        var scopeText = msg("scopeDiagram");
 
         if (type == OT_CONNECTOR && context != null && context.ConnectorID)
         {
             scope = oneConnector(context.ConnectorID);
-            scopeText = "relazione selezionata";
+            scopeText = msg("scopeLink");
         }
         else if (type == OT_ELEMENT && context != null && context.ElementID)
         {
             var selection = selectedElements(context.ElementID);
             scope = connectedTo(selection.elements);
-            scopeText = selection.count == 1 ? "relazioni della tabella selezionata" :
-                "relazioni delle " + selection.count + " tabelle selezionate";
+            scopeText = selection.count == 1 ? msg("scopeTable") : msg("scopeTables", selection.count);
         }
         var name = current ? String(current.Name) : "";
         if (type == OT_DIAGRAM && context != null && context.DiagramID)
@@ -436,18 +509,17 @@
             name = String(context.Name);
         }
 
-        if (!diagramId) { log("Apri un diagramma e riesegui il comando."); return; }
+        if (!diagramId) { log(msg("noDiagram")); return; }
         var result = processDiagram(diagramId, scope, name);
         if (result.empty)
         {
-            log(result.readErrors ? "Nessuna relazione leggibile. Errori: " + totals.errors + "." :
-                UNDO ? "Nessuna relazione da ripristinare (" + scopeText + ")." :
-                "Nessuna relazione visibile da pulire (" + scopeText + ").");
+            log(result.readErrors ? msg("unreadable", totals.errors) :
+                msg(UNDO ? "nothingToUndo" : "nothingToClean", scopeText));
             return;
         }
         summary(scopeText);
     }
 
     try { main(); }
-    catch (error) { log((UNDO ? "Annullamento interrotto: " : "Pulizia interrotta: ") + errorText(error)); }
+    catch (error) { log(msg(UNDO ? "stoppedUndo" : "stoppedClean", errorText(error))); }
 })();

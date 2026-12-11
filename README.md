@@ -104,14 +104,16 @@ Serve Enterprise Architect su **Windows**, edizione **Corporate, Unified o Ultim
   <img src="docs/images/installazione.svg" alt="Quattro passi: scarica ea-cardinality-cleaner.xml, apri Settings › Model › Transfer › Import Reference Data, scegli il file nella scheda Import File, seleziona Automation Scripts e premi Import" width="100%">
 </p>
 
-1. Scarica **[ea-cardinality-cleaner.xml](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)**.
+1. Scarica il file della lingua che preferisci:
+   - **[ea-cardinality-cleaner.xml](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner.xml)**: comandi e messaggi in **italiano**;
+   - **[ea-cardinality-cleaner-en.xml](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/ea-cardinality-cleaner-en.xml)**: comandi e messaggi in **inglese** (per esempio `Clean diagram`, `Undo diagram cleaning`).
 2. In EA apri **Settings → Model → Transfer → Import Reference Data** (nelle versioni precedenti alla 16 il menu è **Configure** invece di **Settings**).
 3. Nella scheda **Import File** premi **Select File** e scegli il file scaricato.
 4. Seleziona **Automation Scripts** e premi **Import**.
 
 In **Specialize → Tools → Script Library** compaiono i quattro gruppi `Cardinality Cleaner - …`, già configurati, ognuno con il comando di pulizia e il suo **Annulla pulizia**. I comandi sono subito nei menu.
 
-**Aggiornare:** importa allo stesso modo il file della nuova versione; sostituisce gli script esistenti. La versione installata compare in ogni riga di **Script Output**.
+**Aggiornare o cambiare lingua:** importa allo stesso modo il file della nuova versione o dell'altra lingua; sostituisce gli script esistenti, senza doppioni. Le pulizie fatte in una lingua si possono annullare anche dall'altra. La versione installata compare in ogni riga di **Script Output**.
 
 **Aggiornamento automatico (facoltativo):** se usi la scheda **Shared File** invece di **Import File** e scegli un file in una cartella condivisa (per esempio una cartella di rete), EA lo reimporta da solo quando il file cambia.
 
@@ -120,7 +122,7 @@ Se avevi già creato a mano il gruppo `Tabelle` con la versione 0.3, eliminalo d
 <details>
 <summary>Installazione manuale, senza import</summary>
 
-1. Scarica **[pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** e, se vuoi anche l'annullamento, **[annulla-pulizia.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/annulla-pulizia.js)**. Poi apri **Specialize → Tools → Script Library**.
+1. Scarica **[pulisci-diagramma.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/pulisci-diagramma.js)** e, se vuoi anche l'annullamento, **[annulla-pulizia.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/annulla-pulizia.js)** (in inglese: [cardinality-cleaner-en.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/cardinality-cleaner-en.js) e [undo-cleaning-en.js](https://github.com/Ahmed-ali05/ea-cardinality-cleaner/releases/latest/download/undo-cleaning-en.js)). Poi apri **Specialize → Tools → Script Library**.
 2. Crea i gruppi che ti servono, ognuno con uno script **JScript**:
 
    | Gruppo | Tipo (Group Type) | Script |

@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, '../scripts/pulisci-diagramma.js'), 'utf8');
-const { undoVariant } = require('../tools/build-ea-import.cjs');
-const undoSource = undoVariant(source);
+const { variant } = require('../tools/build-ea-import.cjs');
+const undoSource = variant(source, { undo: true });
 const geometry = 'SX=17;SY=-5;EDGE=3;$LLB=CX=10:HDN=1:CLR=-1;LRB=HDN=1;LLT=HDN=0;LRT=;LMT=HDN=0:OX=55;LMB=;IRHS=;ILHS=;';
 const labels = ['LLB','LRB','LLT','LRT','LMT','LMB','IRHS','ILHS'];
 function row(id, hidden=false, ends=[100+id,200+id]) {
@@ -44,7 +44,7 @@ function tagged(s,id) {
 function backups(s,diagram=7) {
     return Object.entries(s.tags||{}).flatMap(([id,list])=>list.filter(t=>t.Name==='CardinalityCleaner:'+diagram).map(t=>[Number(id),t.Value]));
 }
-function execute(s, undo=false) {
+function execute(s, undo=false, lang='it') {
     const store=id=>id===7?s:s.extra&&s.extra[id];
     function diagram(id) {
         const d=store(id);
@@ -98,7 +98,7 @@ function execute(s, undo=false) {
             Input() {s.input++;throw Error('No input allowed');},Prompt() {s.dialogs++;throw Error('No dialogs allowed');}},
         ActiveXObject() {s.files++;throw Error('No file or shell COM access allowed');}
     };
-    vm.runInNewContext(undo?undoSource:source,context);
+    vm.runInNewContext(lang!=='it'?variant(source,{undo,lang}):undo?undoSource:source,context);
     assert.equal(s.input,0);assert.equal(s.dialogs,0);assert.equal(s.files,0);
 }
 function assertClean(r) {
@@ -324,6 +324,23 @@ test('A failed restore keeps the backup for a later attempt',()=>{
     const s=fixture([row(1),row(2)],'');execute(s);s.failIds.add(1);execute(s,true);
     assertClean(s.rows[0]);assert.equal(s.rows[1].geometry,geometry);assert.deepEqual(backups(s).map(b=>b[0]),[1]);
     s.failIds.clear();execute(s,true);assert.equal(s.rows[0].geometry,geometry);assert.equal(backups(s).length,0);
+});
+// ---- Languages ----
+test('English variant writes the summary and guidance in English',()=>{
+    const s=fixture();execute(s,false,'en');s.rows.forEach(assertClean);
+    assert.match(s.outputs.at(-1),/^\[Cardinality Cleaner [\d.]+\] Scope: whole diagram\. Updated: 2; already clean: 0; errors: 0\.$/);
+    execute(s,true,'en');assert.match(s.outputs.at(-1),/Scope: whole diagram\. Restored: 2; nothing to undo: 0; errors: 0\./);
+    const n=fixture();n.noDiagram=true;execute(n,false,'en');assert.match(n.outputs[0],/Open a diagram/);
+    const p=fixture();p.contextType=OT_ELEMENT;p.contextObject={ElementID:101};p.selectedElements=[101,102];p.style='';
+    execute(p,false,'en');assert.match(p.outputs.at(-1),/Scope: relationships of the 2 selected tables\. Updated: 2/);
+});
+test('Every message exists in both languages with the same placeholders',()=>{
+    const block=lang=>{const m=new RegExp(lang+': \\{([\\s\\S]*?)\\n        \\}').exec(source);
+        return Object.fromEntries([...m[1].matchAll(/(\w+): ((?:"[^"]*"\s*\+?\s*)+)/g)].map(([,k,v])=>[k,(v.match(/\{\d\}/g)||[]).sort().join()]));};
+    const it=block('it'),en=block('en');
+    assert.ok(Object.keys(it).length>20);assert.deepEqual(en,it);
+    const used=[...source.matchAll(/\bmsg\(([^,)]*)/g)].flatMap(([,arg])=>[...arg.matchAll(/"(\w+)"/g)].map(m=>m[1]));
+    assert.ok(used.length>25);for(const key of used) assert.ok(key in it,key);
 });
 test('Script source stays within JScript (ES3) syntax',()=>{
     for(const [pattern,name] of [[/\b(let|const|class)\s/,'let/const/class'],[/=>/,'arrow function'],[/`/,'template literal'],

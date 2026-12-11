@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { build, undoVariant, COMMANDS } = require('../tools/build-ea-import.cjs');
+const { build, variant, undoVariant, COMMANDS, LANGUAGES, FILES } = require('../tools/build-ea-import.cjs');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'scripts/pulisci-diagramma.js'), 'utf8');
 const xml = build(source);
@@ -12,8 +12,8 @@ function decode(value) {
     return value.replace(/&#xA;/g, '\n').replace(/&#x9;/g, '\t').replace(/&quot;/g, '"')
         .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
-function rows() {
-    return [...xml.matchAll(/<DataRow>([\s\S]*?)<\/DataRow>/g)].map(([, body]) =>
+function rows(text = xml) {
+    return [...text.matchAll(/<DataRow>([\s\S]*?)<\/DataRow>/g)].map(([, body]) =>
         Object.fromEntries([...body.matchAll(/<Column name="(\w+)" value="([^"]*)"\/>/g)].map(([, k, v]) => [k, decode(v)])));
 }
 
@@ -22,30 +22,46 @@ test('Import file defines the four groups with the expected EA group types', () 
     assert.deepEqual(groups.map(g => /Type="(\w+)"/.exec(g.Notes)[1]), ['DIAGRAM', 'CONTEXTLINK', 'CONTEXTELEMENT', 'CONTEXTPACKAGE']);
     assert.equal(new Set(groups.map(g => g.Script)).size, 4);
 });
-test('Each group holds the cleaning script and its undo variant, as JScript', () => {
-    const all = rows();
-    const scripts = all.filter(r => r.ScriptCategory === '605A62F7-BCD0-4845-A8D0-7DC45B4D2E3F');
-    assert.equal(scripts.length, 8);
-    const undo = undoVariant(source);
-    for (const [i, c] of COMMANDS.entries()) {
-        const [clean, revert] = [scripts[2 * i], scripts[2 * i + 1]];
-        assert.equal(clean.Script, source.replace(/\r/g, ''));
-        assert.equal(revert.Script, undo.replace(/\r/g, ''));
-        assert.match(clean.Notes, new RegExp('<Script Name="' + c.script + '" Type="Internal" Language="JScript"/>'));
-        assert.match(revert.Notes, new RegExp('<Script Name="' + c.undo + '" Type="Internal" Language="JScript"/>'));
-        assert.equal(clean.ScriptAuthor, c.groupGuid);
-        assert.equal(revert.ScriptAuthor, c.groupGuid);
+test('Each group holds the cleaning script and its undo variant, in each language', () => {
+    for (const lang of LANGUAGES) {
+        const all = rows(build(source, lang));
+        const groups = all.filter(r => r.ScriptCategory === '3955A83E-9E54-4810-8053-FACC68CD4782');
+        const scripts = all.filter(r => r.ScriptCategory === '605A62F7-BCD0-4845-A8D0-7DC45B4D2E3F');
+        assert.equal(scripts.length, 8);
+        for (const [i, c] of COMMANDS.entries()) {
+            const n = c[lang];
+            const [clean, revert] = [scripts[2 * i], scripts[2 * i + 1]];
+            assert.equal(groups[i].Script, n.group);
+            assert.equal(clean.Script, variant(source, { lang }).replace(/\r/g, ''));
+            assert.equal(revert.Script, variant(source, { lang, undo: true }).replace(/\r/g, ''));
+            assert.match(clean.Notes, new RegExp('<Script Name="' + n.script + '" Type="Internal" Language="JScript"/>'));
+            assert.match(revert.Notes, new RegExp('<Script Name="' + n.undo + '" Type="Internal" Language="JScript"/>'));
+            assert.equal(clean.ScriptAuthor, c.groupGuid);
+            assert.equal(revert.ScriptAuthor, c.groupGuid);
+        }
     }
+    assert.equal(variant(source), source); // The repository file is the Italian cleaning script.
 });
-test('The undo variant differs only in its header and the UNDO switch', () => {
-    const undo = undoVariant(source);
-    const a = source.split('\n'), b = undo.split('\n');
-    assert.equal(a.length, b.length);
-    const diff = a.map((line, i) => [line, b[i]]).filter(([x, y]) => x !== y);
-    assert.equal(diff.length, 2);
-    assert.match(diff[0][1], /^\/\/ EA Cardinality Cleaner [\d.]+ - Annulla pulizia$/);
-    assert.deepEqual(diff[1], ['    var UNDO = false;', '    var UNDO = true;']);
-    assert.throws(() => undoVariant('var x = 1;'), /UNDO/);
+test('Both languages use the same GUIDs, so importing one replaces the other', () => {
+    const ids = text => rows(text).map(r => r.ScriptCategory + r.ScriptName);
+    assert.deepEqual(ids(build(source, 'en')), ids(build(source, 'it')));
+    assert.equal(FILES['ea-cardinality-cleaner.xml'](source), xml);
+    assert.throws(() => variant(source, { lang: 'fr' }), /Unknown language/);
+});
+test('Each variant differs only in its header and the UNDO and LANG switches', () => {
+    for (const lang of LANGUAGES) for (const undo of [false, true]) {
+        const a = source.split('\n'), b = variant(source, { lang, undo }).split('\n');
+        assert.equal(a.length, b.length);
+        const diff = a.map((line, i) => [line, b[i]]).filter(([x, y]) => x !== y);
+        const expected = [];
+        if (undo || lang !== 'it') expected.push(/^\/\/ EA Cardinality Cleaner [\d.]+ - .+$/);
+        assert.equal(diff.length, expected.length + (undo ? 1 : 0) + (lang !== 'it' ? 1 : 0));
+        if (expected.length) assert.match(diff[0][1], expected[0]);
+        if (undo) assert.ok(diff.some(d => d[1] === '    var UNDO = true;'));
+        if (lang !== 'it') assert.ok(diff.some(d => d[1] === '    var LANG = "' + lang + '";'));
+    }
+    assert.equal(undoVariant(source), variant(source, { undo: true }));
+    assert.throws(() => variant('var x = 1;'), /UNDO/);
 });
 test('Import file is well-formed and uses stable unique GUIDs', () => {
     assert.match(xml, /^<\?xml [^>]+\?>\n<RefData version="1\.0"[^>]*>\n\t<DataSet name="Automation Scripts" table="t_script"/);
